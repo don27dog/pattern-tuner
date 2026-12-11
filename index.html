@@ -60,6 +60,9 @@
   select, input.name { max-width: 100%; }
   @media (max-width: 620px) { label:has(> #machineSel), label:has(> input.name) { display: block; width: 100%; } #machineSel, input.name { display: block; width: 100%; margin-top: 4px; } }
   .machineBox { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .prevGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+  .prevGrid > div { min-width: 0; }
+  @media (max-width: 560px) { .prevGrid { grid-template-columns: 1fr; } }
   .fixGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 12px; }
   .fixGroup { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; }
   .fixGroup h4 { margin: 0 0 6px; font-size: 13.5px; }
@@ -127,12 +130,12 @@
   <h3 style="margin:16px 0 4px">What it will look like</h3>
   <p class="muted" style="margin:0 0 6px;font-size:13.5px">A live preview of the pattern these settings will create. It updates as you change anything above. <span id="cPrevStats"></span></p>
   <h4 style="margin:8px 0 2px">Oil on the lane</h4>
-  <canvas id="cHeat" height="170"></canvas>
+  <canvas id="cHeat" height="130"></canvas>
   <div class="legend"><span>Oil per board per foot:</span><canvas id="cScale" width="160" height="12" style="width:160px"></canvas><span id="cScaleMax"></span><span id="cDbLegend"><span class="sw" style="background:#333;height:2px;border-top:2px dashed #333"></span>Drop brush</span><span><span class="sw" style="background:#a83232"></span>Pattern length</span></div>
-  <div class="grid2" style="margin-top:10px">
-    <div><h4 style="margin:0 0 2px">Across the lane</h4><canvas id="cCross" height="200"></canvas>
+  <div class="prevGrid">
+    <div><h4 style="margin:0 0 2px">Across the lane</h4><canvas id="cCross" height="150"></canvas>
       <div class="legend"><span>Total oil per board (µL), left gutter → right gutter</span></div></div>
-    <div><h4 style="margin:0 0 2px">Down the lane</h4><canvas id="cLen" height="200"></canvas>
+    <div><h4 style="margin:0 0 2px">Down the lane</h4><canvas id="cLen" height="150"></canvas>
       <div class="legend"><span><span class="sw" style="background:#1f5fa8"></span>Center (20)</span><span><span class="sw" style="background:#d07a12"></span>Track (10)</span><span><span class="sw" style="background:#6a9a3a"></span>Outside (5)</span></div></div>
   </div>
   <ul id="cWarn" class="note" hidden style="margin:8px 0;padding:10px 14px 10px 30px;line-height:1.5"></ul>
@@ -1099,14 +1102,16 @@ function drawLength() {
 }
 function drawLengthOn(cv, refP, p) {
   const { ctx, w, h } = setupCanvas(cv);
-  const L = 44, R = 8, T = 8, B = 24, pw = w - L - R, ph = h - T - B;
+  const L = 44, R = 16, T = 8, B = 24, pw = w - L - R, ph = h - T - B;
   const mb = metrics(p), ma = refP ? metrics(refP) : mb;
   const xs = []; for (let x = 0; x < LANE_FT; x += 0.5) xs.push(x);
   const series = [[20, '#1f5fa8'], [10, '#d07a12'], [5, '#6a9a3a']];
   let max = 0;
   const vals = (m, board) => xs.map(x => m.density(board, x, x + 0.5));
   const data = series.map(([b, c]) => ({ c, A: vals(ma, b), B: vals(mb, b) }));
-  data.forEach(d => max = Math.max(max, ...d.A, ...d.B)); max = max * 1.08 || 1;
+  // Scale to the pattern itself, not the thin full-width strip at the foul line (it would flatten every other line).
+  const body = arr => arr.filter((v, i) => xs[i] >= 1);
+  data.forEach(d => max = Math.max(max, ...body(d.A), ...body(d.B))); max = max * 1.15 || 1;
   axes(ctx, L, T, pw, ph, [0, 10, 20, 30, 40, 50, 60].map(f => [L + f / LANE_FT * pw, f + ' ft']), max, v => v.toFixed(0));
   const line = (arr, color, dash) => {
     ctx.strokeStyle = color; ctx.lineWidth = dash ? 1.3 : 2; ctx.setLineDash(dash ? [4, 3] : []);
@@ -1114,7 +1119,9 @@ function drawLengthOn(cv, refP, p) {
     arr.forEach((v, i) => { const x = L + (xs[i] + 0.25) / LANE_FT * pw, y = T + ph - v / max * ph; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
   };
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T - 2, pw, ph + 2); ctx.clip();
   data.forEach(d => { if (refP) line(d.A, d.c, true); line(d.B, d.c, false); });
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------------------
@@ -1505,8 +1512,16 @@ function designBase() {
 function designOpts() {
   return { type: designType, dist: cVals.dist, vol: cVals.vol, ratio: cVals.ratio, backend: 1 + cVals.back / 100, edge: 1 + cVals.edge / 100, front: cVals.front / 100 };
 }
+let previewTries = 0;
 function drawDesignPreview() {
   if ($('createWrap').hidden) return;
+  // Some tablet browsers report a zero width right after the designer opens: try again once the layout settles.
+  if (!$('cHeat').clientWidth) { if (previewTries++ < 20) setTimeout(drawDesignPreview, 150); return; }
+  previewTries = 0;
+  try { drawDesignPreviewNow(); }
+  catch (e) { $('cPrevStats').textContent = `The preview couldn't be drawn (${e.message}). You can still create the pattern.`; }
+}
+function drawDesignPreviewNow() {
   const p = createPattern(designBase(), designOpts()), m = metrics(p), g = grid(p);
   let max = 0; for (let b = 1; b <= BOARDS; b++) for (const v of g[b]) max = Math.max(max, v);
   drawHeat($('cHeat'), g, max, p);
@@ -1616,7 +1631,7 @@ function showCreate(show) {
   $('createWrap').hidden = !show;
   $('openCreate').textContent = show ? 'Close new pattern designer' : 'Create a new pattern';
   $('openCreate').classList.toggle('primary', !show);
-  if (show) { $('createCard').scrollIntoView({ behavior: 'smooth' }); drawDesignPreview(); }
+  if (show) { $('createCard').scrollIntoView({ behavior: 'smooth' }); drawDesignPreview(); setTimeout(drawDesignPreview, 500); }
 }
 $('openCreate').onclick = () => {
   if (!$('createWrap').hidden) { showCreate(false); return; }
@@ -1662,6 +1677,7 @@ applyDesignPresets();
 
 window.addEventListener('resize', () => { if (cur) { drawHeatmaps(); drawCross(); drawLength(); } drawDesignPreview(); });
 $('cOwn').addEventListener('change', drawDesignPreview);
+if ('ResizeObserver' in window) { let lastW = 0; new ResizeObserver(() => { const w = $('cHeat').clientWidth; if (w && w !== lastW) { lastW = w; drawDesignPreview(); } }).observe($('cHeat')); }
 </script>
 </body>
 </html>
