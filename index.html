@@ -1012,7 +1012,10 @@ function colorAt(t) {
 }
 function setupCanvas(cv) {
   const dpr = window.devicePixelRatio || 1;
-  const w = cv.clientWidth, h = +cv.getAttribute('height');
+  // Keep the designed height: cv.height below is in device pixels, so reading it back on the next redraw would
+  // multiply the chart by the screen's pixel ratio every time (tablets and phones have ratios of 2-3).
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');
+  const w = cv.clientWidth, h = +cv.dataset.h;
   cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
   const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
