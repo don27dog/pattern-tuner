@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lane Pattern Tuner for Kegel KOSI</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d2330; --muted: #5d6677; --line: #e2e0d8;
+    --accent: #1f5fa8; --accent-soft: #e6eef8; --warn-bg: #fff6e0; --warn: #8a5a00;
+    --good: #1e7a46; --bad: #a83232; --before: #9aa3b2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 28px 32px 18px; border-bottom: 1px solid var(--line); background: var(--card); }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .sub { color: var(--muted); margin: 0; max-width: 820px; }
+  main { padding: 20px 32px 60px; max-width: 1200px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+  .loadbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .drop { border: 2px dashed #c9c5b8; border-radius: 10px; padding: 14px 18px; color: var(--muted); }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  button, .btn { font: inherit; border: 1px solid #c9c5b8; background: #fff; color: var(--ink); padding: 7px 14px; border-radius: 7px; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:hover { filter: brightness(0.96); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .wrap { padding: 16px 32px 0; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } main, header, .wrap { padding-left: 16px; padding-right: 16px; } }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+  .metric { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .metric .k { font-size: 12px; color: var(--muted); }
+  .metric .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .metric .d { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .up { color: var(--good); } .down { color: var(--bad); } .same { color: var(--muted); }
+  .goal { display: grid; grid-template-columns: 180px 1fr 95px; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .goal:last-of-type { border-bottom: 0; }
+  .goal .lbl { font-weight: 600; }
+  @media (max-width: 620px) { .goal { grid-template-columns: 1fr auto; } .goal > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
+  .goal .lbl small { display: block; font-weight: 400; color: var(--muted); }
+  .goal .ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .goal input[type=range] { width: 100%; }
+  .goal .val { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  [hidden] { display: none !important; }
+  h3.step { margin: 18px 0 8px; font-size: 16px; }
+  .presetRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+  .presetLbl { font-size: 12px; font-weight: 600; color: var(--muted); width: 150px; }
+  .presetRow.first .presetLbl { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .presetRow.first button { font-weight: 700; }
+  .presets button { font-size: 13px; padding: 5px 11px; border-radius: 99px; }
+  #cPresets .presetRow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; margin-bottom: 4px; }
+  #cPresets .presetLbl { grid-column: 1 / -1; width: auto; margin-bottom: -2px; }
+  #cPresets button { width: 100%; white-space: normal; line-height: 1.25; border-radius: 8px; padding: 7px 8px; }
+  #cPresets .presetRow.first button { font-size: 14px; padding: 9px 8px; }
+  @media (max-width: 520px) { #cPresets .presetRow.many { grid-template-columns: repeat(2, 1fr); }
+    #cTypeBtns { display: grid; grid-template-columns: repeat(3, 1fr); } #cTypeBtns button { padding: 8px 4px; } }
+  .grid2 > div, #cmpTable, #convReport, #changes { min-width: 0; overflow-x: auto; }
+  select, input.name { max-width: 100%; }
+  @media (max-width: 620px) { label:has(> #machineSel), label:has(> input.name) { display: block; width: 100%; } #machineSel, input.name { display: block; width: 100%; margin-top: 4px; } }
+  .machineBox { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .fixGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 12px; }
+  .fixGroup { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; }
+  .fixGroup h4 { margin: 0 0 6px; font-size: 13.5px; }
+  .fixGroup button { display: block; width: 100%; text-align: left; margin: 0 0 5px; font-size: 13px; padding: 6px 10px; border-radius: 6px; }
+  ul.changes { margin: 0; padding-left: 20px; }
+  ul.changes li { margin: 3px 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td input, td select { width: 64px; font: inherit; padding: 2px 4px; border: 1px solid #d3d0c6; border-radius: 4px; }
+  tr.changed td { background: #fff8e6; }
+  tr.dry td { color: var(--muted); }
+  .note { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 10px 14px; font-size: 13.5px; }
+  .ok { color: var(--good); font-weight: 600; } .err { color: var(--bad); font-weight: 600; }
+  canvas { width: 100%; display: block; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .sw { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input.name { font: inherit; padding: 6px 8px; border: 1px solid #c9c5b8; border-radius: 6px; width: 340px; max-width: 100%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lane Pattern Tuner</h1>
+  <p class="sub">Opens a Kegel KOSI pattern export (.txt), shows where the oil goes, and works out the step-by-step changes
+    so the lane plays the way you want: hook earlier or later, more or less miss room, smoother or sharper backends.</p>
+  <p class="note" style="margin:10px 0 0;color:var(--ink)"><b>Independent tool, not made or supported by Kegel.</b> Always open every pattern in KOSI and check it, then try it on a pair of lanes before using it for league or tournament play. Patterns it creates are named “TEST …” so they never replace your originals.</p>
+  <div class="loadbar">
+    <label class="drop" id="drop">Drop a KOSI pattern .txt here, or <input type="file" id="file" accept=".txt,text/plain"></label>
+    <button id="loadSample">Load the 2022 Starting House Pattern</button>
+    <button id="openCreate">Create a new pattern</button>
+  </div>
+  <div class="machineBox">
+    <b>Your lane machine</b>
+    <div class="row" style="gap:8px 18px;margin-top:6px">
+      <label>Model <select id="machineSel"><option value="">Not set (any Kegel machine)</option></select></label>
+      <label><input type="checkbox" id="hasDB"> Has a reverse drop brush</label>
+    </div>
+    <p class="muted" id="dbHint" style="margin:6px 0 0;font-size:13.5px"></p>
+    <details class="muted" style="margin-top:4px;font-size:13.5px"><summary>What a reverse drop brush does, and what to do without one</summary>
+      <p style="margin:6px 0">On the way back to the foul line (the reverse pass), a machine with a drop brush keeps its buffer brush up at first and lowers it at a set distance, the <b>drop brush</b> point in KOSI. That keeps the brush from wiping oil it has picked up onto the dry back end, so the end of the pattern stays cleaner.</p>
+      <p style="margin:6px 0">Without one, the brush is down for the whole reverse pass. A pattern written for a drop brush still runs, but the back end can read a little smoother or longer than intended.</p>
+      <p style="margin:6px 0 0"><b>If your machine doesn't have one:</b> leave the box unticked. When you load a pattern that uses a drop brush, the tuner shows a warning and a <b>Convert this pattern for my machine</b> button. It sets the drop brush to the pattern length (brush down the whole way back) and re-matches the oil so it plays as close to the original as possible. New patterns you create are set up for your machine automatically.</p>
+    </details>
+    <details id="machineMore" style="margin-top:4px;font-size:13.5px" class="muted"><summary>Machine details</summary><span id="machineInfo"></span></details>
+  </div>
+  <p class="muted" style="margin:10px 0 0;font-size:13.5px">Patterns from the <a href="https://patternlibrary.kegel.net" target="_blank" rel="noopener">Kegel Pattern Library</a> work too: open a pattern, click <b>Download KOSI file</b>, and drop that .txt here.</p>
+  <p id="loadMsg" class="muted" style="margin:10px 0 0"></p>
+</header>
+
+<div class="wrap" id="createWrap" hidden><section class="card" id="createCard" style="margin:0">
+  <h2>Create a new pattern</h2>
+  <p class="muted" style="margin:0 0 10px">Cleaning and machine settings use Kegel's standard values, so only the oil is new.</p>
+  <h3 class="step">1. Select the type of pattern you are creating</h3>
+  <div class="presetRow first" id="cTypeBtns"></div>
+  <p class="muted" id="cTypeNote" style="margin:6px 0 0"></p>
+  <h3 class="step">2. Scoring</h3>
+  <div class="presets" id="cPresets"></div>
+  <p class="muted" id="cPresetWhy" style="margin:-4px 0 0"></p>
+  <h3 class="step">3. Fine-tune this pattern</h3>
+  <div id="cGoals"></div>
+  <h3 style="margin:12px 0 4px">How this new pattern will play</h3>
+  <ul id="cPlay" style="margin:0;padding-left:20px;line-height:1.5"></ul>
+  <h3 style="margin:16px 0 4px">What it will look like</h3>
+  <p class="muted" style="margin:0 0 6px;font-size:13.5px">A live preview of the pattern these settings will create. It updates as you change anything above. <span id="cPrevStats"></span></p>
+  <h4 style="margin:8px 0 2px">Oil on the lane</h4>
+  <canvas id="cHeat" height="170"></canvas>
+  <div class="legend"><span>Oil per board per foot:</span><canvas id="cScale" width="160" height="12" style="width:160px"></canvas><span id="cScaleMax"></span><span id="cDbLegend"><span class="sw" style="background:#333;height:2px;border-top:2px dashed #333"></span>Drop brush</span><span><span class="sw" style="background:#a83232"></span>Pattern length</span></div>
+  <div class="grid2" style="margin-top:10px">
+    <div><h4 style="margin:0 0 2px">Across the lane</h4><canvas id="cCross" height="200"></canvas>
+      <div class="legend"><span>Total oil per board (µL), left gutter → right gutter</span></div></div>
+    <div><h4 style="margin:0 0 2px">Down the lane</h4><canvas id="cLen" height="200"></canvas>
+      <div class="legend"><span><span class="sw" style="background:#1f5fa8"></span>Center (20)</span><span><span class="sw" style="background:#d07a12"></span>Track (10)</span><span><span class="sw" style="background:#6a9a3a"></span>Outside (5)</span></div></div>
+  </div>
+  <ul id="cWarn" class="note" hidden style="margin:8px 0;padding:10px 14px 10px 30px;line-height:1.5"></ul>
+  <h3 class="step">4. Create it</h3>
+  <label id="cOwnWrap" hidden title="Cleaner distance, cleaner mix, buffer speed and pump size come from your loaded pattern instead of Kegel's standard settings." style="display:block;margin:0 0 8px"><input type="checkbox" id="cOwn"> Use the cleaning settings from my loaded pattern (<span id="cOwnName"></span>)</label>
+  <div class="row" style="margin-top:4px">
+    <label>Name <input class="name" id="cName"></label>
+    <button class="primary" id="cBuild">Create pattern</button>
+    <button id="cClose">Close</button>
+    <span id="cMsg" class="muted"></span>
+  </div>
+</section></div>
+
+<main id="app" hidden>
+  <section class="card">
+    <h2 id="patName"></h2>
+    <p id="fileCheck" style="margin:0 0 12px"></p>
+    <div class="metrics" id="metrics"></div>
+    <p id="machineWarn" class="err" style="margin:10px 0 0"></p>
+    <p class="muted" id="newNote" hidden style="margin:10px 0 0">To change this new pattern, go back to the designer. Once it has been run on the lanes, load the saved file to fine-tune it with “Fix how this pattern plays”.
+      <button id="backToDesign" style="margin-left:6px">Back to the designer</button></p>
+    <h3 style="margin:14px 0 4px" id="playHead">How it will play</h3>
+    <ul id="playDesc" style="margin:0;padding-left:20px;line-height:1.5"></ul>
+  </section>
+
+  <section class="card" id="playCard">
+    <h2 id="playTitle">Fix how this pattern plays</h2>
+    <p class="muted" id="fixNote" style="margin:0 0 4px">Pick what bowlers are saying about it to get a good starting point, then adjust the pattern further with the sliders below if needed. Or skip the buttons and set the sliders yourself.</p>
+    <details class="muted" style="margin:0 0 10px;font-size:13.5px"><summary>Check the machine first</summary>Kegel says to confirm the lanes are cleaning properly before changing the pattern. Pairs that play differently, or lanes that change suddenly with no pattern change, usually come from the cleaner, a worn or new buffer brush, temperature, or the lane surface, not the pattern.</details>
+    <div class="fixGrid" id="presets"></div>
+    <p class="muted" id="presetWhy" style="margin:-4px 0 10px"></p>
+    <div class="row" id="exactRow" style="margin:4px 0 8px;gap:10px;flex-wrap:wrap">
+      <label><input type="checkbox" id="exactMode"> Set exact targets for distance, oil and ratio</label>
+    </div>
+    <div id="exactBox" hidden class="row" style="flex-wrap:wrap;gap:14px;margin:0 0 10px;padding:10px;border:1px solid var(--line);border-radius:8px">
+      <label>Distance <input type="number" id="xDist" step="1" min="20" max="60" style="width:70px"> ft</label>
+      <label>Total oil <input type="number" id="xVol" step="0.5" min="2" max="45" style="width:70px"> mL</label>
+      <label>Ratio <input type="number" id="xRatio" step="0.5" min="1" max="30" style="width:70px"> : 1</label>
+      <span class="muted" id="xNow"></span>
+      <span class="err" id="xWarn"></span>
+    </div>
+    <div id="goals"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="solve">Adjust pattern</button>
+      <button id="resetGoals">Reset goals</button>
+      <button id="resetPattern">Back to original pattern</button>
+      <span id="solveMsg" class="muted"></span>
+    </div>
+  </section>
+
+  <section class="card" id="changesCard">
+    <h2>Pattern changes</h2>
+    <div id="changes" class="muted">Pick a complaint or move the sliders above, then click “Adjust pattern”. You can also edit the steps directly below.</div>
+    <div id="convReport" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" id="compareCard">
+    <h2>Compare side by side</h2>
+    <div class="row" style="flex-wrap:wrap;gap:10px">
+      <label>Compare this pattern with
+        <select id="cmpSel"><option value="orig" id="cmpOrigOpt">the original file (before your changes)</option><option value="house">2022 Starting House Pattern (Kegel standard)</option><option value="file">a pattern file…</option></select></label>
+      <input type="file" id="cmpFile" accept=".txt,text/plain" hidden>
+      <span id="cmpMsg" class="muted"></span>
+    </div>
+    <p class="note" id="cmpWhy" style="margin:8px 0 10px;color:var(--ink)"></p>
+    <div id="cmpTable"></div>
+    <div class="grid2" style="margin-top:12px">
+      <div><h3 id="cmpNameA" style="margin:0 0 4px"></h3><ul id="cmpDescA" style="margin:0;padding-left:20px;line-height:1.5"></ul></div>
+      <div><h3 id="cmpNameB" style="margin:0 0 4px"></h3><ul id="cmpDescB" style="margin:0;padding-left:20px;line-height:1.5"></ul></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Oil on the lane</h2>
+    <h3 id="heatALabel">Original</h3>
+    <canvas id="heatA" height="190"></canvas>
+    <h3 id="heatBLabel">Adjusted</h3>
+    <canvas id="heatB" height="190"></canvas>
+    <div class="legend"><span>Oil per board per foot:</span><canvas id="scale" width="220" height="12" style="width:220px"></canvas><span id="scaleMax"></span>
+      <span id="dbLegend"><span class="sw" style="background:#333;height:2px;border-top:2px dashed #333"></span>Drop brush</span><span><span class="sw" style="background:#a83232"></span>Distance (end of forward travel)</span></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Across the lane</h2>
+      <canvas id="crossChart" height="240"></canvas>
+      <div class="legend"><span><span class="sw" style="background:var(--before)"></span><span id="crossRefLbl">Original</span></span><span><span class="sw" style="background:var(--accent)"></span><span id="crossCurLbl">Adjusted</span></span><span>Total oil per board (µL), left gutter → right gutter</span></div>
+    </div>
+    <div class="card">
+      <h2>Down the lane</h2>
+      <canvas id="lenChart" height="240"></canvas>
+      <div class="legend"><span><span class="sw" style="background:#1f5fa8"></span>Center (20)</span><span><span class="sw" style="background:#d07a12"></span>Track (10)</span><span><span class="sw" style="background:#6a9a3a"></span>Outside (5)</span><span>dashed = <span id="lenRefLbl">original</span></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Adjusted steps</h2>
+    <p class="muted" style="margin:-4px 0 10px"><span style="display:inline-block;width:14px;height:12px;background:#fff8e6;border:1px solid #e6d9b5;vertical-align:-1px"></span> Tan rows changed from the original pattern (loads, speed or boards). Grey text = a dry step with no oil (0 loads), used only to move the head.</p>
+    <div class="row" style="margin-bottom:8px">
+      <label>Reverse oil starts at <input type="number" id="revStart" step="1" style="width:70px"> ft</label>
+      <span class="muted" id="patLenLabel"></span>
+    </div>
+    <div class="grid2">
+      <div><h3>Forward</h3><table id="fwdTable"></table></div>
+      <div><h3>Reverse</h3><table id="revTable"></table></div>
+    </div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Distance and T.Oil are calculated the way KOSI's pattern sheet shows them (0.14 ft per load per ips, so 2.52 ft per load at 18 ips).
+      Forward step 1 is laid at the foul line. Steps with 0 loads are dry travel and keep their distances. Highlighted rows differ from the original.</p>
+  </section>
+
+  <section class="card">
+    <h2>Export to KOSI</h2>
+    <div class="row">
+      <label>Pattern name <input class="name" id="outName"></label>
+      <button class="primary" id="download">Download pattern .txt</button>
+    </div>
+    <p id="exportErr" class="err"></p>
+    <div class="note">
+      <b>Check before running it on lanes.</b> This tool rewrites only the values it understands: steps, boards, loads, speeds, distances, where the reverse oil starts, the drop brush, the distance and the name.
+      Every other line is copied unchanged, and a few of those may be totals KOSI calculates itself.
+      Import the file into KOSI and look over the pattern sheet first.
+      Line 1 of the file (<span id="patId"></span>) might be KOSI's pattern number, so importing could replace the original. Keep a copy of the original export.
+    </div>
+  </section>
+</main>
+<footer style="max-width:1200px;margin:0 auto;padding:0 32px 30px;font-size:12.5px" class="muted">
+  Lane Pattern Tuner is an independent tool. It is not made, endorsed or supported by Kegel; Kegel, KOSI and the machine names are Kegel's trademarks.
+  The tool estimates how oil is laid down and how a pattern will play. Results depend on the machine, conditioner, lane surface and conditions, so check every pattern in KOSI and on the lanes before use. Use at your own risk.
+</footer>
+
+<script>
+// ---------------------------------------------------------------------------
+// KOSI text layout, decoded from a sample export. Indexes are 0-based lines.
+// Each step array has 15 slots; unused slots are blank.
+// ---------------------------------------------------------------------------
+const LAYOUT = {
+  name: 1, pump: 10, patternLength: 12, revStart: 13, slots: 15,
+  // Checked against 21 Kegel Pattern Library sheets:
+  dropBrush: [250, 255],   // usually line 251; a few older files keep it on line 256 instead
+  multiPump: 316,          // "1" = pump MULTI (per-step mics); otherwise every step uses the pump size
+  tankNames: [324, 325],   // conditioner in tank A / tank B
+  tankNum: { fwd: 326, rev: 341 },   // per-step tank again, as 0 = A, 1 = B
+  // Older or shorter exports end early; anything past the end of the file is simply absent.
+  fwd: { start: 14, end: 29, loads: 44, speed: 59, stop: 136, startLbl: 151, endLbl: 166, mic: 256, buf: 286, tank: 356 },
+  rev: { start: 75, end: 90, loads: 105, speed: 120, stop: 211, startLbl: 181, endLbl: 196, mic: 271, buf: 301, tank: 370 },
+};
+// Two distance rules: the .txt stores 1-decimal stops that work out to ~2.54 ft per load at 18 ips,
+// while KOSI's pattern sheet uses exactly 0.14 ft per load per ips (2.52 ft at 18 ips).
+const FT_PER_LOAD_PER_IPS = 2.54 / 18;   // for the numbers written into the file
+const SHEET_FT = 0.14;                   // for the pattern-sheet distances and the oil model
+const SPEEDS = [10, 14, 18, 22, 26, 30];
+// Machine setting: does the lane machine have a reverse drop brush? (Saved in this browser.)
+
+// ---------------------------------------------------------------------------
+// Kegel lane machines that use KOSI pattern files. Sources: the machine families and software versions
+// KOSI PRO 8.0.0.2 ships settings for (C:\Kegel\KOSIPRO), Kegel's lane-machine-info pages (years,
+// thoughtware), the Kegel 2011-12 catalog and the 2016 FLEX brochure. Every machine here uses the same
+// six drive speeds (10-30 ips). drop: 'upgrade' = optional kit, 'setting' = KOSI has a "Drop Brush In
+// Reverse" setting for it but whether a given machine uses it varies, 'unknown' = not documented.
+// ---------------------------------------------------------------------------
+const MACHINES = [
+  { id: 'standard', name: 'Sanction Standard', years: '1999–2002', kosi: 'Standard (ST, ST1001–1004, ST3001–3006)',
+    drop: 'setting', dualTanks: false, varBuffer: false, perStepMic: false, memory: 'not documented', entry: 'KOSI over a serial cable' },
+  { id: 'elite', name: 'Standard Elite', years: '2001–2005', kosi: 'Standard Elite (E1005–E1108)',
+    drop: 'setting', dualTanks: false, varBuffer: false, perStepMic: false, memory: 'not documented', entry: 'KOSI over a serial cable' },
+  { id: 'pxsb', name: 'Phoenix-S Model B', years: 'about 2003–2007 (per KOSI settings)', kosi: 'Phoenix-S Model B',
+    drop: 'unknown', dualTanks: false, varBuffer: false, perStepMic: false, memory: 'not documented', entry: 'KOSI over a serial cable',
+    note: 'Oil-tank upgrade kit 154-8841 moves the pump on top so the µL per board can be changed.' },
+  { id: 'pxsc', name: 'Phoenix-S Model C', years: '2001–2005', kosi: 'Phoenix-S Model C',
+    drop: 'setting', dualTanks: false, varBuffer: false, perStepMic: false, memory: 'not documented', entry: 'KOSI over a serial cable' },
+  { id: 'kust', name: 'Kustodian (original)', years: '2000–2004', kosi: 'Kustodian 7P/7R, 8K–8R, 9A–9L (9H on CPM2A PLC, 9L on CP1L)',
+    drop: 'upgrade', dualTanks: false, varBuffer: false, perStepMic: false, memory: '4 patterns', entry: 'KOSI over a serial cable (USB-serial cable 154-8771B on newer PCs)' },
+  { id: 'kplus', name: 'Kustodian Plus', years: '2004–2016', kosi: 'Kustodian Plus A1–A3 / 9K–9W',
+    drop: 'upgrade', dualTanks: false, varBuffer: false, perStepMic: false, memory: '4 programs', entry: 'on-board keypad, or KOSI over a serial cable',
+    note: 'Drop brush upgrade kit 154-8853Z. Kegel manuals calibrate it to 40 µL per board.' },
+  { id: 'ion', name: 'Kustodian ION / ION Sport', years: 'ION 2005–2016, ION Sport 2008–2013', kosi: 'Kustodian ION (I2.2–I2.4), Sport M3.3A',
+    drop: 'unknown', dualTanks: false, varBuffer: false, perStepMic: false, memory: '30 patterns (Model B / Sport)', entry: 'touchscreen, or KOSI',
+    note: 'Battery powered. µL per board can be changed on the touchscreen.' },
+  { id: 'walker', name: 'Kustodian Walker / Walker Sport', years: 'Walker 2006–2008, Walker Sport 2008–2013', kosi: 'Kustodian Walker ZTR39–ZTR49, Sport M3.3A',
+    drop: 'setting', dualTanks: false, varBuffer: false, perStepMic: false, memory: '30 patterns', entry: 'touchscreen (patterns can be changed on board), or KOSI',
+    note: 'Drives itself lane to lane.' },
+  { id: 'flex', name: 'FLEX / FLEX Walker', years: '2013–2024', kosi: 'KOSI PRO FLEX (F2.7A, F4.5A)',
+    drop: 'unknown', dualTanks: true, varBuffer: 'option', perStepMic: true, memory: '30 programs, 3 AM/PM', entry: 'touchscreen, KOSI PRO FLEX, or Wi-Fi kit from the Pattern Library',
+    note: 'DUO system: two pumps and two conditioner tanks. Adjustable µL per load. Variable buffer speed (4 presets) was a factory option.' },
+  { id: 'ikon', name: 'IKON / IKON Walker', years: 'IKON 2016–, IKON Walker 2019–', kosi: 'KOSI download offered on Kegel\'s IKON page',
+    drop: 'unknown', dualTanks: false, varBuffer: false, perStepMic: false, memory: '15 patterns', entry: 'on-board display, KOSI, Wi-Fi kit',
+    note: 'Kegel lists a DUO transfer system for it; whether that means two conditioner tanks isn\'t confirmed, so tank-B steps are flagged.' },
+];
+const MACHINE_DROP_TEXT = {
+  upgrade: 'On this machine the reverse drop brush is an optional upgrade kit: tick the box only if yours has it.',
+  setting: 'KOSI has a “Drop Brush In Reverse” setting for this machine, but not every machine or software version uses it. Check your machine.',
+  unknown: 'Whether this machine has a reverse drop brush isn\'t documented. Check with Kegel (800-280-2695).',
+};
+let MACHINE = (() => { try { return localStorage.getItem('tuner.machine') || ''; } catch { return ''; } })();
+const machine = () => MACHINES.find(m => m.id === MACHINE) || null;
+
+// Pattern features the selected machine can't run.
+function machineWarnings(p) {
+  const m = machine(), w = [];
+  if (!p) return w;
+  const all = [...p.fwd, ...p.rev];
+  if (m && !m.dualTanks && all.some(s => s.tank && s.tank !== 'A' && s.loads > 0))
+    w.push(`This pattern uses a second conditioner tank (B) on some steps; the ${m.name} has one tank, so those steps will run with your one conditioner.`);
+  if (m && !m.perStepMic && p.pump === 'MULTI')
+    w.push(`This pattern uses different pump settings per step (MULTI); the ${m.name} uses one pump setting for every step, so check the oil totals in KOSI.`);
+  const bufs = new Set(all.map(s => s.buf).filter(Boolean));
+  if (m && !m.varBuffer && bufs.size > 1)
+    w.push(`This pattern changes buffer speed between steps; the ${m.name} has one buffer speed.`);
+  if (m && m.varBuffer === 'option' && bufs.size > 1)
+    w.push('This pattern changes buffer speed between steps, which needs the variable-buffer factory option.');
+  if (!MACHINE_HAS_DB && p.dropBrush !== null && !p.isNew && p.dropBrush < p.patternLength - 0.5)
+    w.push(`This pattern was designed with the brush dropping at ${fmtDist(p.dropBrush)} ft on the reverse pass. Without a drop brush the brush stays down the whole way, so the back end may play a little smoother.`);
+  return w;
+}
+
+let MACHINE_HAS_DB = (() => { try { return localStorage.getItem('tuner.hasDropBrush') !== 'no'; } catch { return true; } })();
+const usesDB = p => MACHINE_HAS_DB && p.dropBrush !== null;   // without one the brush is down for the whole reverse pass
+const BOARDS = 39;
+const r1 = x => Math.round(x * 10) / 10;
+const boardLabel = n => n <= 20 ? `${n}L` : `${40 - n}R`;
+const stepLen = s => r1(s.loads * s.speed * FT_PER_LOAD_PER_IPS);
+const sheetLen = s => s.loads * s.speed * SHEET_FT;
+// Forward step 1 lays its first load standing at the foul line; only the rest of its loads travel.
+const travel = (s, first) => first ? { ...s, loads: Math.max(0, s.loads - 1) } : s;
+const isFull = s => s.start <= 2 && s.end >= 38;
+
+const SAMPLE = "1640\n2022 Starting House Pattern\n \n1\n1\n0\n720\n1\n56\n57\n50\n0\n43\n37\n2\n9\n10\n11\n12\n13\n2\n2\n\n\n\n\n\n\n\n38\n31\n30\n29\n28\n27\n38\n38\n\n\n\n\n\n\n\n1\n1\n2\n3\n4\n1\n0\n0\n\n\n\n\n\n\n\n14\n18\n18\n18\n18\n18\n18\n22\n\n\n\n\n\n\n\n\n2\n12\n11\n10\n9\n8\n2\n2\n\n\n\n\n\n\n\n38\n28\n29\n30\n31\n32\n38\n38\n\n\n\n\n\n\n\n0\n2\n2\n3\n3\n1\n1\n0\n\n\n\n\n\n\n\n30\n18\n18\n18\n18\n18\n18\n18\n\n\n\n\n\n\n\n\n0\n2.5\n7.6\n15.2\n25.4\n27.9\n38\n43\n\n\n\n\n\n\n\n2L\n9L\n10L\n11L\n12L\n13L\n2L\n2L\n\n\n\n\n\n\n\n2R\n9R\n10R\n11R\n12R\n13R\n2R\n2R\n\n\n\n\n\n\n\n2L\n12L\n11L\n10L\n9L\n8L\n2L\n2L\n\n\n\n\n\n\n\n2R\n12R\n11R\n10R\n9R\n8R\n2R\n2R\n\n\n\n\n\n\n\n37\n31.9\n26.8\n19.2\n11.6\n9.1\n6.6\n0\n\n\n\n\n\n\n\n\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n0\n716\n30\n135\n200\n190\n190\n0\n50\n0\n12\n716\n0\n40\n4\n4542\n0\n0\n40\n50\n50\n50\n50\n50\n50\n50\n50\n\n\n\n\n\n\n\n50\n50\n50\n50\n50\n50\n50\n50\n\n\n\n\n\n\n\n3\n3\n3\n3\n3\n3\n3\n3\n\n\n\n\n\n\n\n3\n3\n3\n3\n3\n3\n3\n3\n\n\n\n\n\n\n\n0\n1\n511\n476\n4\n4\n59\n4\nKEGEL\nKEGEL\n0\n0\n0\n0\n0\n0\n0\n0\n\n\n\n\n\n\n\n0\n0\n0\n0\n0\n0\n0\n0\n\n\n\n\n\n\n\nA\nA\nA\nA\nA\nA\nA\nA\n\n\n\n\n\n\nA\nA\nA\nA\nA\nA\nA\nA\n\n\n\n\n\n\n\n\n";
+
+// ---------------------------------------------------------------------------
+// Parse / write
+// ---------------------------------------------------------------------------
+let file = null;      // { lines, eol }
+let orig = null;      // pattern as read
+let cur = null;
+let convBase = null;   // the pattern converted for the selected machine, used as the starting point for further changes       // adjusted pattern
+
+function parseKosi(text) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  if (lines.length < LAYOUT.rev.speed + LAYOUT.slots) throw new Error('This file is shorter than a KOSI pattern export.');
+  const warnings = [];
+  const pump = parseFloat(lines[LAYOUT.pump]) || 50;
+  const multi = (lines[LAYOUT.multiPump] || '').trim() === '1';
+  const readDir = (L, label) => {
+    const steps = [];
+    for (let i = 0; i < LAYOUT.slots; i++) {
+      const raw = (lines[L.start + i] || '').trim();
+      if (raw === '') break;
+      const stopRaw = (lines[L.stop + i] || '').trim();
+      const s = { start: +raw, end: +lines[L.end + i], loads: +lines[L.loads + i], speed: +lines[L.speed + i],
+        stop: stopRaw === '' ? null : parseFloat(stopRaw),
+        mic: (multi && parseFloat(lines[L.mic + i])) || pump,
+        buf: (lines[L.buf + i] || '').trim(), tank: (lines[L.tank + i] || '').trim() };
+      if (![s.start, s.end, s.loads, s.speed].every(Number.isFinite) || (s.stop !== null && !Number.isFinite(s.stop)))
+        throw new Error(`${label} step ${i + 1} has values that aren't numbers, so this file's layout isn't the one this tool knows.`);
+      const lblA = (lines[L.startLbl + i] || '').trim(), lblB = (lines[L.endLbl + i] || '').trim();
+      if (lblA && (lblA !== boardLabel(s.start) || lblB !== boardLabel(s.end)))
+        warnings.push(`${label} step ${i + 1}: the board labels don't match the board numbers.`);
+      steps.push(s);
+    }
+    if (!steps.length) throw new Error(`No ${label.toLowerCase()} steps found.`);
+    return steps;
+  };
+  const p = {
+    name: lines[LAYOUT.name],
+    pump: multi ? 'MULTI' : pump,
+    patternLength: parseFloat(lines[LAYOUT.patternLength]),
+    revStart: parseFloat(lines[LAYOUT.revStart]),
+    dropBrush: null, dropBrushLine: null,
+    fwd: readDir(LAYOUT.fwd, 'Forward'),
+    rev: readDir(LAYOUT.rev, 'Reverse'),
+  };
+  if (!Number.isFinite(p.patternLength) || !Number.isFinite(p.revStart)) throw new Error('Distance or reverse oil start not found where expected.');
+  // Drop brush: the first candidate line holding a value between the reverse oil start and the distance.
+  for (const i of LAYOUT.dropBrush) {
+    const v = parseFloat(lines[i]);
+    if (Number.isFinite(v) && v >= p.revStart && v <= p.patternLength) { p.dropBrush = v; p.dropBrushLine = i; break; }
+  }
+  // Older exports without stored stops: fill them in from loads × speed.
+  // Short (older) exports have no drop brush line; their sheets show it equal to the distance.
+  if (p.dropBrush === null && lines.length <= LAYOUT.dropBrush[0]) p.dropBrush = p.patternLength;
+  p.stopsInFile = [...p.fwd, ...p.rev].every(s => s.stop !== null);
+  if (!p.stopsInFile) fillStops(p);
+  return { file: { lines, eol }, pattern: p, warnings };
+}
+
+function fillStops(p) {
+  let prev = 0;
+  const lastOiled = p.fwd.reduce((a, s, i) => s.loads > 0 ? i : a, -1);
+  p.fwd.forEach((s, i) => { if (s.stop === null) s.stop = s.loads > 0 ? r1(prev + stepLen(travel(s, i === 0))) : (i > lastOiled ? p.patternLength : prev); prev = s.stop; });
+  prev = usesDB(p) ? p.dropBrush : p.patternLength;
+  const firstOiled = p.rev.findIndex(s => s.loads > 0);
+  p.rev.forEach((s, i) => { if (s.stop === null) s.stop = s.loads > 0 ? r1(prev - stepLen(s)) : (i < firstOiled ? p.revStart : 0); prev = s.stop; });
+}
+
+const fmtDist = x => Number.isInteger(x) ? String(x) : x.toFixed(1);
+
+function writeKosi(p, name) {
+  const lines = file.lines.slice();
+  const set = (i, v) => { if (i < lines.length) lines[i] = v; };   // never grow a short file
+  set(LAYOUT.name, name);
+  if (p.isNew) { writeNewSteps(p, lines, set); set(0, '-1'); }
+  set(LAYOUT.patternLength, fmtDist(p.patternLength));
+  set(LAYOUT.revStart, fmtDist(p.revStart));
+  if (p.dropBrushLine !== null) set(p.dropBrushLine, fmtDist(p.dropBrush));
+  if (!p.isNew) for (const dir of ['fwd', 'rev']) {
+    const L = LAYOUT[dir];
+    p[dir].forEach((s, i) => {
+      set(L.start + i, String(s.start));
+      set(L.end + i, String(s.end));
+      set(L.loads + i, String(s.loads));
+      set(L.speed + i, String(s.speed));
+      if (p.stopsInFile) set(L.stop + i, fmtDist(s.stop));
+      if ((file.lines[L.startLbl + i] || '').trim()) { set(L.startLbl + i, boardLabel(s.start)); set(L.endLbl + i, boardLabel(s.end)); }
+    });
+  }
+  if (p.converted) {   // converted for a machine: one pump setting, one tank, one buffer speed
+    if (p.converted.multiOff) set(LAYOUT.multiPump, '0');
+    for (const dir of ['fwd', 'rev']) {
+      const L = LAYOUT[dir];
+      p[dir].forEach((s, i) => {
+        if ((file.lines[L.mic + i] || '').trim()) set(L.mic + i, String(s.mic));
+        if ((file.lines[L.buf + i] || '').trim()) set(L.buf + i, s.buf);
+        const tankOk = !(dir === 'fwd' && L.tank + i >= LAYOUT.rev.tank);
+        if (tankOk && (file.lines[L.tank + i] || '').trim()) set(L.tank + i, s.tank);
+        const tn = LAYOUT.tankNum[dir] + i;
+        if (p.converted.tanks && (file.lines[tn] || '').trim()) set(tn, s.tank === 'B' ? '1' : '0');
+      });
+    }
+  }
+  return lines.join(file.eol);
+}
+
+// ---------------------------------------------------------------------------
+// Pattern model
+// ---------------------------------------------------------------------------
+const clone = p => JSON.parse(JSON.stringify(p));
+
+// Recalculate stop distances of oiled steps from loads × speed (dry steps keep theirs).
+function recompute(p) {
+  let prev = 0;
+  p.fwd.forEach((s, i) => {
+    if (s.loads > 0) s.stop = r1(prev + stepLen(travel(s, i === 0)));
+    prev = s.stop;
+  });
+  prev = p.patternLength;
+  p.rev.forEach(s => {
+    if (s.loads > 0) s.stop = r1(prev - stepLen(s));
+    prev = s.stop;
+  });
+  return p;
+}
+
+function validate(p) {
+  const errs = [];
+  let prev = -Infinity;
+  p.fwd.forEach((s, i) => {
+    if (s.stop < prev - 1e-9) errs.push(`Forward step ${i + 1} runs past the next step (stop ${fmtDist(s.stop)} ft).`);
+    prev = s.stop;
+  });
+  const lastFwdOil = Math.max(0, ...p.fwd.filter(s => s.loads > 0).map(s => s.stop));
+  if (lastFwdOil > p.patternLength) errs.push(`Forward oil (${fmtDist(lastFwdOil)} ft) goes past the pattern distance (${fmtDist(p.patternLength)} ft).`);
+  if (usesDB(p) && p.revStart > p.dropBrush) errs.push(`Reverse oil would start (${fmtDist(p.revStart)} ft) before the brush drops at ${fmtDist(p.dropBrush)} ft. `);
+  if (usesDB(p) && p.patternLength < p.dropBrush) errs.push(`Distance (${fmtDist(p.patternLength)} ft) would be shorter than the drop brush (${fmtDist(p.dropBrush)} ft).`);
+  prev = Infinity;
+  p.rev.forEach((s, i) => {
+    if (s.stop > prev + 1e-9) errs.push(`Reverse step ${i + 1} runs past the previous step.`);
+    if (s.stop < 0) errs.push(`Reverse step ${i + 1} would end behind the foul line (${fmtDist(s.stop)} ft).`);
+    prev = s.stop;
+  });
+  for (const dir of ['fwd', 'rev']) p[dir].forEach((s, i) => {
+    if (s.start < 1 || s.end > 39 || s.start > s.end) errs.push(`${dir === 'fwd' ? 'Forward' : 'Reverse'} step ${i + 1} has an invalid board range.`);
+    if (s.loads < 0 || !Number.isInteger(s.loads)) errs.push(`Loads must be whole numbers ≥ 0.`);
+  });
+  if (p.patternLength > 60) errs.push('Pattern length is past the end of the lane (60 ft).');
+  return errs;
+}
+
+// Step distances the way KOSI's pattern sheet shows them (from → to, 2 decimals).
+const r2 = x => Math.round(x * 100) / 100;
+function sheetSteps(p) {
+  const fwd = [], rev = [];
+  let prev = 0;
+  p.fwd.forEach((s, i) => {
+    const from = prev;
+    const to = s.loads === 0 ? s.stop : r2(prev + sheetLen(travel(s, i === 0)));   // dry travel keeps its stop
+    fwd.push({ from, to, hidden: s.loads === 0 && to === from }); prev = to;
+  });
+  prev = usesDB(p) ? p.dropBrush : p.patternLength;                         // reverse runs from the drop brush (or the distance) back
+  p.rev.forEach(s => {
+    const to = s.loads > 0 ? r2(prev - sheetLen(s)) : s.stop;
+    rev.push({ from: prev, to, hidden: s.loads === 0 && to === prev }); prev = to;   // KOSI hides zero-length dry steps
+  });
+  return { fwd, rev };
+}
+const stepOil = s => s.loads * (s.end - s.start + 1) * s.mic;              // µL, = T.OIL on the sheet
+
+// Oil "spans": where each oiled step lays its oil.
+const FOUL_LINE_SPREAD = 0.5;   // ft: oil laid standing at the foul line is drawn over the first half foot
+function spans(p) {
+  const out = [];
+  const sh = sheetSteps(p);
+  p.fwd.forEach((s, i) => {
+    let { from: a, to: b } = sh.fwd[i];
+    if (b - a < 0.01) b = a + FOUL_LINE_SPREAD;
+    if (s.loads > 0) out.push({ dir: 'fwd', start: s.start, end: s.end, mass: s.loads * s.mic, a, b });
+  });
+  p.rev.forEach((s, i) => {
+    let { from: b, to: a } = sh.rev[i];
+    if (b - a < 0.01) b = a + FOUL_LINE_SPREAD;
+    if (s.loads > 0) out.push({ dir: 'rev', start: s.start, end: s.end, mass: s.loads * s.mic, a, b });
+  });
+  return out;
+}
+
+const overlap = (a, b, x0, x1) => Math.max(0, Math.min(b, x1) - Math.max(a, x0));
+
+function metrics(p) {
+  const sp = spans(p);
+  const perBoard = new Array(BOARDS + 1).fill(0);
+  let fwd = 0, rev = 0;
+  for (const s of sp) {
+    for (let b = s.start; b <= s.end; b++) perBoard[b] += s.mass;
+    const tot = s.mass * (s.end - s.start + 1);
+    if (s.dir === 'fwd') fwd += tot; else rev += tot;
+  }
+  const total = fwd + rev;
+  const zone = (x0, x1) => sp.reduce((acc, s) => acc + s.mass * (s.end - s.start + 1) * overlap(s.a, s.b, x0, x1) / (s.b - s.a), 0);
+  const density = (board, x0, x1) => sp.reduce((acc, s) =>
+    acc + (board >= s.start && board <= s.end ? s.mass * overlap(s.a, s.b, x0, x1) / (s.b - s.a) : 0), 0) / (x1 - x0);
+  const avg = arr => arr.reduce((a, b) => a + b, 0) / arr.length;
+  const center = avg([18, 19, 20, 21, 22].map(b => perBoard[b]));
+  const outside = avg([33, 34, 35, 36, 37].map(b => perBoard[b]));   // KOSI's ratio uses 3R–7R (matched all 22 test sheets)
+  const track = avg([8, 9, 10, 11, 12, 28, 29, 30, 31, 32].map(b => perBoard[b]));
+  const oilEnd = Math.max(0, ...sp.map(s => s.b));
+  // Wet/dry edge: how abruptly oil changes from board to board across the lane (root of summed squared jumps,
+  // relative to the center). Lower = blended transition from the oiled middle to the dry outside.
+  let jumps = 0, maxJump = 0;
+  for (let b = 2; b < 38; b++) { const j = Math.abs(perBoard[b + 1] - perBoard[b]); jumps += j * j; maxJump = Math.max(maxJump, j); }
+  const edge = center > 0 ? Math.sqrt(jumps) / center : 0;
+  const backDensity = oilEnd > 5 ? density(20, oilEnd - 5, oilEnd) : 0;
+  const allDensity = oilEnd > 0 ? density(20, 0, oilEnd) : 0;
+  return {
+    volume: total / 1000, fwdVol: fwd / 1000, revVol: rev / 1000,
+    ratio: outside > 0 ? center / outside : Infinity,
+    trackRatio: track > 0 ? center / track : Infinity,
+    oilEnd,
+    heads: total ? zone(0, 15) / total : 0,
+    back: total ? zone(Math.max(0, oilEnd - 10), oilEnd) / total : 0,
+    cliff: allDensity ? backDensity / allDensity : 0,
+    edge, maxJump: center > 0 ? maxJump / center : 0,
+    perBoard, density,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Goals → adjuster
+// ---------------------------------------------------------------------------
+const GOALS = [
+  { key: 'length', label: 'Pattern length', help: 'Where the ball hooks', left: 'Shorter (hooks earlier)', right: 'Longer (hooks later)', min: -6, max: 6, step: 1, fmt: v => `${v > 0 ? '+' : ''}${v} ft` },
+  { key: 'volume', label: 'Overall hook', help: 'Total oil', left: 'More hook (drier)', right: 'Less hook (wetter)', min: -25, max: 25, step: 5, fmt: v => `${v > 0 ? '+' : ''}${v}% oil` },
+  { key: 'ratio', label: 'Miss room', help: 'Center-to-outside ratio', left: 'Tougher / sport', right: 'More forgiving', min: -60, max: 60, step: 10, fmt: v => `${v > 0 ? '+' : ''}${v}% ratio` },
+  { key: 'cliff', label: 'Back-end motion', help: 'How suddenly the oil ends', left: 'Smoother / arc', right: 'Sharper / angular', min: -40, max: 40, step: 10, fmt: v => v === 0 ? 'same' : `${v > 0 ? '+' : ''}${v}% end oil` },
+  { key: 'edge', label: 'Wet/dry edge', help: 'How suddenly oil drops off toward the outside', left: 'Blended (gradual)', right: 'Sharper edge', min: -50, max: 50, step: 10, fmt: v => `${v > 0 ? '+' : ''}${v}% edge` },
+  { key: 'heads', label: 'Holds up to traffic', help: 'Share of oil in the first 15 ft', left: 'Less front oil', right: 'More front oil', min: -10, max: 10, step: 2, fmt: v => `${v > 0 ? '+' : ''}${v} pts` },
+];
+// Common bowler complaints (Kegel's league-tuning and lane-conditioning FAQ articles, USBC) and the pattern change for each.
+const PRESETS = [
+  { name: 'Ball quits by game 2–3 (carrydown)', set: { cliff: -30, volume: -5 },
+    why: 'Too much oil laid at the end of the forward pass gets pushed downlane. Kegel: end the forward loads sooner or speed up near the end of the pattern. Check first that the machine is cleaning well (run a clean-only pass).' },
+  { name: 'Ball hooks too early', set: { length: 2, volume: 5 },
+    why: 'Longer, slightly heavier oil. First check that the ball is really hooking early in the heads and not in the mid-lane: worn or low heads cause early hook that oil can\'t fix.' },
+  { name: 'Ball hooks too late / skids', set: { length: -2, volume: -5 },
+    why: 'Shorter, lighter oil so the ball finds friction sooner.' },
+  { name: 'Back ends too jumpy from game 1', set: { length: 1, cliff: -20 },
+    why: 'Kegel: lengthen 1 ft at a time and add taper so the oil fades out instead of stopping hard.' },
+  { name: 'Breaks down too fast (track dries up)', set: { volume: 10, heads: 4 },
+    why: 'More oil, with more of it in the front where traffic wears it off. Kegel: add return-pass oil across the track (about boards 7–13), widening one board at a time.' },
+  { name: 'Heads too dry / reads too early', set: { heads: 6 },
+    why: 'Kegel: slow the return pass to 10–14 ips in the heads and add loads up front (but end reverse loads no closer than 4 ft from the foul line).' },
+  { name: 'Wet/dry – ball skids then snaps', set: { edge: -40 },
+    why: 'An abrupt edge between the oiled middle and the dry outside makes the ball skid, then grab hard (or die). Blending staggers the step widths so oil tapers off over several boards. If the outside boards are bone dry, also consider a little more outside oil (lower ratio).' },
+  { name: 'Need more hold (no miss room)', set: { ratio: 30, cliff: 10 },
+    why: 'Kegel: hold comes from shape at the end of the pattern (more oil in the middle than outside) plus friction outside the target line, so misses inside stop and misses outside come back. If the lane slopes toward the pocket at the breakpoint, the pattern can only help so much.' },
+  { name: 'Too hard – averages dropping', set: { ratio: 40 },
+    why: 'More oil in the middle compared with the outside, so missed shots still come back to the pocket. Typical house shots run about 8–10:1.' },
+  { name: 'Too easy / blocked', set: { ratio: -30 },
+    why: 'Less difference between middle and outside oil, so accuracy matters more. USBC Sport patterns are 3:1 or less.' },
+  { name: 'No swing area out right', set: { length: -1, ratio: 20 },
+    why: 'Kegel: shorten the pattern or take oil off the outside boards. If the heads are low or the lane slopes outward, no pattern fully fixes this.' },
+  { name: 'Too much oil – pins slide, weak carry', set: { volume: -15 },
+    why: 'Less total oil means less pushed onto the pin deck. Kegel open-play patterns use about half of a typical league volume.' },
+  { name: 'Smoother back ends', set: { cliff: -30 }, why: 'Oil fades out more gradually, so the ball arcs instead of snapping.' },
+  { name: 'More angular back ends', set: { cliff: 30, length: -1 }, why: 'Oil stops more sharply, so the ball changes direction harder.' },
+];
+// Fix presets, grouped by what bowlers notice. (Pattern types such as sport or open play live in the designer.)
+const PRESET_GROUPS = [
+  ['Miss room & scoring', ['Need more hold (no miss room)', 'Too hard – averages dropping', 'Too easy / blocked', 'No swing area out right']],
+  ['When it hooks', ['Ball hooks too early', 'Ball hooks too late / skids', 'Heads too dry / reads too early']],
+  ['Back ends', ['Back ends too jumpy from game 1', 'Smoother back ends', 'More angular back ends', 'Wet/dry – ball skids then snaps']],
+  ['Breakdown & oil', ['Ball quits by game 2–3 (carrydown)', 'Breaks down too fast (track dries up)', 'Too much oil – pins slide, weak carry']],
+];
+// Starting points in the new-pattern designer. Scoring loads a standard configuration; Ball motion and
+// Lasting adjust it. One pick per group; the user then fine-tunes the controls and creates the pattern.
+const DESIGN_PRESETS = [
+  { group: 'Scoring', id: 'high', name: 'High Scoring', ratioX: 1.5, add: { vol: 2, back: -15, edge: 15 }, free: true,
+    why: 'The easiest setup that stays practical: lots of miss room (up to the 15 : 1 limit Kegel and USBC advise), a slightly sharper wet/dry edge so the outside holds, and only a little extra oil with less oil at the end of the pattern, so it doesn\'t cause heavy carrydown. Scores go up.' },
+  { group: 'Scoring', id: 'standard', name: 'Standard', ratioX: 1,
+    why: 'The standard setup for this type of pattern.' },
+  { group: 'Scoring', id: 'challenge', name: 'More Challenging', ratioX: 0.85,
+    why: 'Less miss room than standard, but still within this type of pattern (a house shot stays a house shot): bowlers have to hit their mark a bit more.' },
+  { group: 'Ball motion', id: 'hook', name: 'More hook', add: { vol: -3, dist: -2 }, why: 'Less oil and 2 ft shorter: the ball grabs earlier and hooks more.' },
+  { group: 'Ball motion', id: 'straight', name: 'Less hook / straighter', add: { vol: 3, dist: 2 }, why: 'More oil and 2 ft longer: the ball skids farther and hooks less.' },
+  { group: 'Ball motion', id: 'smooth', name: 'Smooth, controllable back end', add: { back: -25, edge: -30 }, why: 'The oil tapers off gradually so the ball arcs instead of snapping.' },
+  { group: 'Ball motion', id: 'angular', name: 'Strong, angular back end', add: { back: 30 }, why: 'The oil ends more abruptly so the ball changes direction harder at the break point.' },
+  { group: 'Lasting', id: 'traffic', name: 'Holds up for heavy traffic', add: { front: 5, vol: 2 }, why: 'More oil in the front and a bit more overall, so it lasts through busy leagues and tournaments.' },
+  { group: 'Lasting', id: 'carry', name: 'Less carrydown', add: { back: -25, front: 5, vol: -1 }, why: 'Less oil at the end of the pattern so less gets pushed downlane; a touch more up front instead.' },
+  { group: 'Lasting', id: 'consistent', name: 'Easy to read & stays consistent', add: { edge: -30, back: -25 }, why: 'Blended edges and a smooth back end so the lanes change slowly and predictably.' },
+];
+const designPick = { 'Scoring': 'standard', 'Ball motion': null, 'Lasting': null };
+let designType = 'house';
+const goalVals = Object.fromEntries(GOALS.map(g => [g.key, 0]));
+
+function targetsFrom(base) {
+  const t = {
+    length: base.oilEnd + goalVals.length,
+    volume: base.volume * (1 + goalVals.volume / 100),
+    ratio: Math.log(Math.min(base.ratio, 60) * (1 + goalVals.ratio / 100)),
+    cliff: base.cliff * (1 + goalVals.cliff / 100),
+    heads: base.heads + goalVals.heads / 100,
+    edge: base.edge * (1 + goalVals.edge / 100),
+  };
+  return t;
+}
+
+const CHANGE_COST = 0.6;   // score cost per step change, so the tuner prefers fewer changes
+const SCALE = { length: 0.5, volume: 0.25, ratio: 0.05, cliff: 0.04, heads: 0.01, edge: 0.03 };
+function score(m, t, nChanges) {
+  let s = 0;
+  const actual = { length: m.oilEnd, volume: m.volume, ratio: Math.log(Math.min(m.ratio, 60)), cliff: m.cliff, heads: m.heads, edge: m.edge };
+  for (const k of Object.keys(SCALE)) {
+    const w = goalVals[k] !== 0 ? 1 : 0.35;          // goals you set count fully; others are "keep as is"
+    const e = (actual[k] - t[k]) / SCALE[k];
+    s += w * e * e;
+  }
+  return s + CHANGE_COST * nChanges;
+}
+
+function countChanges(a, b) {
+  let n = a.revStart !== b.revStart ? 1 : 0;
+  for (const dir of ['fwd', 'rev']) a[dir].forEach((s, i) => {
+    const t = b[dir][i];
+    if (s.loads !== t.loads) n++;
+    if (s.speed !== t.speed) n++;
+    if (s.start !== t.start || s.end !== t.end) n++;
+  });
+  return n;
+}
+
+function shiftLength(p, d) {
+  const lastOiledFwd = p.fwd.reduce((acc, s, i) => s.loads > 0 ? i : acc, -1);
+  const firstOiledRev = p.rev.findIndex(s => s.loads > 0);
+  p.revStart += d;
+  if (usesDB(p)) p.dropBrush += d;
+  p.patternLength += d;
+  if (p.isNew && !MACHINE_HAS_DB) setNewDropBrush(p);
+  p.fwd.forEach((s, i) => { if (i > lastOiledFwd) s.stop = r1(s.stop + d); });
+  p.rev.forEach((s, i) => { if (i < firstOiledRev) s.stop = r1(s.stop + d); });
+}
+
+function candidates(p, fixedLength = false) {
+  const out = [];
+  const push = fn => { const c = clone(p); fn(c); recompute(c); if (!validate(c).length) out.push(c); };
+  for (const dir of ['fwd', 'rev']) p[dir].forEach((s, i) => {
+    if (s.loads === 0) return;
+    for (const d of [1, -1]) if (s.loads + d >= 1 && s.loads + d <= 12) push(c => { c[dir][i].loads += d; });
+    const si = SPEEDS.indexOf(s.speed);
+    for (const d of [1, -1]) if (si >= 0 && SPEEDS[si + d]) push(c => { c[dir][i].speed = SPEEDS[si + d]; });
+    if (!isFull(s)) {
+      if (s.end - s.start >= 6) push(c => { c[dir][i].start++; c[dir][i].end--; });
+      if (s.start > 3 && s.end < 37) push(c => { c[dir][i].start--; c[dir][i].end++; });
+    }
+  });
+  if (!fixedLength) for (const d of [1, -1, 2, -2, 3, -3, 4, -4]) if (p.patternLength + d <= 60 && p.revStart + d >= 20) push(c => shiftLength(c, d));
+  return out;
+}
+
+// Exact targets: set the distance first, then tune loads/speeds/widths so total oil and ratio hit the numbers.
+// Back-end, wet/dry and front-oil sliders still apply as relative goals.
+function optimizeExact(want) {   // want: { dist, vol, ratio } (any may be NaN = keep)
+  const base = metrics(orig);
+  const from = convBase || orig;
+  let start = clone(from);
+  if (Number.isFinite(want.dist)) {
+    const d = Math.round(want.dist - from.patternLength);
+    if (d) { const c = clone(from); shiftLength(c, d); recompute(c); if (!validate(c).length) start = c; }
+  }
+  const t = targetsFrom(base);
+  const tv = Number.isFinite(want.vol) ? want.vol : base.volume;
+  const tr = Math.log(Math.min(Number.isFinite(want.ratio) ? want.ratio : base.ratio, 60));
+  const sc = p => {
+    const m = metrics(p);
+    let s = ((m.volume - tv) / SCALE.volume) ** 2 + ((Math.log(Math.min(m.ratio, 60)) - tr) / SCALE.ratio) ** 2;
+    for (const k of ['cliff', 'edge', 'heads']) s += (goalVals[k] !== 0 ? 1 : 0.35) * ((m[k] - t[k]) / SCALE[k]) ** 2;
+    return s + 0.15 * countChanges(orig, p);
+  };
+  let best = start, bestScore = sc(start);
+  for (let iter = 0; iter < 80; iter++) {
+    let next = null, nextScore = bestScore;
+    for (const c of candidates(best, true)) { const s = sc(c); if (s < nextScore - 1e-6) { next = c; nextScore = s; } }
+    if (!next) break;
+    best = next; bestScore = nextScore;
+  }
+  return best;
+}
+function optimize() {
+  const base = metrics(orig);
+  const t = targetsFrom(base);
+  let best = clone(cur);
+  let bestScore = score(metrics(best), t, countChanges(orig, best));
+  for (let iter = 0; iter < 60; iter++) {
+    let next = null, nextScore = bestScore;
+    for (const c of candidates(best)) {
+      const s = score(metrics(c), t, countChanges(orig, c));
+      if (s < nextScore - 1e-6) { next = c; nextScore = s; }
+    }
+    if (!next) break;
+    best = next; bestScore = nextScore;
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+let cmp = null;   // { pattern, name } when comparing against something other than the original
+const refPat = () => cmp ? cmp.pattern : orig;
+const isNewPat = () => !!(orig && orig.isNew);
+const refName = () => cmp ? cmp.name : isNewPat() ? 'As first created' : 'Original file';
+const curName = () => isNewPat() ? 'Your new pattern' : 'Adjusted';
+// New patterns compare against Kegel's standard house shot; loaded patterns compare against the file as loaded.
+const HOUSE_CMP = () => ({ pattern: parseKosi(SAMPLE).pattern, name: '2022 Starting House (Kegel standard)' });
+function setCompareDefault() {
+  cmp = isNewPat() ? HOUSE_CMP() : null;
+  $('cmpSel').value = isNewPat() ? 'house' : 'orig';
+  $('cmpOrigOpt').textContent = isNewPat() ? 'the pattern as first created' : 'the original file (before your changes)';
+  $('cmpMsg').textContent = '';
+}
+
+function loadText(text, source) {
+  try {
+    const { file: f, pattern, warnings } = parseKosi(text);
+    file = f; orig = pattern; cur = clone(pattern); setCompareDefault();
+    showCreate(false);
+    for (const g of GOALS) goalVals[g.key] = 0; syncGoalInputs(); $('presetWhy').textContent = ''; document.querySelectorAll('#presets button').forEach(x => x.classList.remove('primary'));
+    // Check: do loads × speed reproduce the distances in the file?
+    const check = recompute(clone(pattern));
+    const mism = [];
+    for (const dir of ['fwd', 'rev']) pattern[dir].forEach((s, i) => {
+      if (Math.abs(s.stop - check[dir][i].stop) > 0.251) mism.push(`${dir === 'fwd' ? 'forward' : 'reverse'} step ${i + 1} (${fmtDist(s.stop)} vs ${fmtDist(check[dir][i].stop)})`);
+    });
+    $('fileCheck').innerHTML = (mism.length
+      ? `<span class="err">Some distances in this file don't match loads × speed:</span> ${mism.join(', ')}. The changes will use recalculated distances, so double-check them in KOSI.`
+      : `<span class="ok">✓ File read.</span> All ${pattern.fwd.length + pattern.rev.length} step distances agree with loads × speed, so the file was read correctly.`)
+      + (warnings.length ? `<br><span class="err">Warnings:</span> ${warnings.join(' ')}` : '');
+    $('patName').textContent = pattern.name;
+    $('outName').value = (/^TEST\b/i.test(pattern.name.trim()) ? '' : 'TEST ') + pattern.name.trim() + ' ADJ';
+    $('patId').textContent = file.lines[0];
+    $('loadMsg').textContent = `Loaded ${source}.`;
+    $('app').hidden = false;
+    $('changes').innerHTML = 'Pick a complaint or move the sliders above, then click “Adjust pattern”. You can also edit the steps directly below.';
+    $('convReport').innerHTML = ''; convBase = null;
+    render();
+    fillExact();
+  } catch (e) {
+    $('loadMsg').innerHTML = `<span class="err">Couldn't read ${source}:</span> ${e.message}`;
+  }
+}
+
+function buildGoals() {
+  $('presets').innerHTML = '';
+  const grouped = new Set(PRESET_GROUPS.flatMap(g => g[1]));
+  const groups = PRESET_GROUPS.map(([label, names]) => [label, names.map(n => PRESETS.find(pr => pr.name === n)).filter(Boolean)]);
+  const rest = PRESETS.filter(pr => !grouped.has(pr.name));
+  if (rest.length) groups.push(['Other', rest]);
+  for (const [label, list] of groups) {
+    const row = document.createElement('div'); row.className = 'fixGroup';
+    row.innerHTML = `<h4>${label}</h4>`;
+    $('presets').appendChild(row);
+    list.forEach(pr => addPresetButton(pr, row));
+  }
+}
+function addPresetButton(pr, row) {
+  const b = document.createElement('button');
+  b.textContent = pr.name;
+  b.title = pr.why || '';
+  b.onclick = () => { document.querySelectorAll('#presets button').forEach(x => x.classList.toggle('primary', x === b)); if ($('exactMode').checked) { $('exactMode').checked = false; $('exactBox').hidden = true; } for (const g of GOALS) goalVals[g.key] = pr.set[g.key] || 0; syncGoalInputs(); $('presetWhy').innerHTML = (pr.why ? `<b>${pr.name}:</b> ${pr.why}` : '') +
+    `<span class="note" style="display:block;margin-top:8px;padding:8px 12px;color:var(--ink)">✓ <b>This puts you at a good starting point.</b> You can adjust the pattern further with the sliders below, then click <b>Adjust pattern</b>. Run it on the lanes, and come back to fine-tune if needed.</span>`; };
+  row.appendChild(b);
+}
+function buildSliders() {
+  $('goals').innerHTML = GOALS.map(g => `
+    <div class="goal">
+      <div class="lbl">${g.label}<small>${g.help}</small></div>
+      <div><input type="range" id="g_${g.key}" min="${g.min}" max="${g.max}" step="${g.step}" value="0">
+        <div class="ends"><span>← ${g.left}</span><span>${g.right} →</span></div></div>
+      <div class="val" id="gv_${g.key}"></div>
+    </div>`).join('');
+  GOALS.forEach(g => $('g_' + g.key).addEventListener('input', e => { goalVals[g.key] = +e.target.value; syncGoalInputs(); }));
+  syncGoalInputs();
+}
+function syncGoalInputs() {
+  const exact = $('exactMode') && $('exactMode').checked;
+  GOALS.forEach(g => {
+    const ex = exact && ['length', 'volume', 'ratio'].includes(g.key);
+    $('g_' + g.key).disabled = ex;
+    $('g_' + g.key).value = ex ? 0 : goalVals[g.key];
+    $('gv_' + g.key).textContent = ex ? 'exact target' : goalVals[g.key] === 0 ? 'keep' : g.fmt(goalVals[g.key]);
+  });
+}
+
+function metricCards() {
+  const a = metrics(orig), b = metrics(cur);
+  const fmtRatio = r => Number.isFinite(r) ? `${r.toFixed(1)} : 1` : 'no outside oil';
+  const cards = [
+    ['Total oil', `${b.volume.toFixed(2)} mL`, b.volume - a.volume, v => `${v > 0 ? '+' : ''}${v.toFixed(2)} mL`],
+    ['Forward / reverse', `${b.fwdVol.toFixed(1)} / ${b.revVol.toFixed(1)} mL`, null],
+    ['Oil ends at', `${fmtDist(r1(b.oilEnd))} ft`, b.oilEnd - a.oilEnd, v => `${v > 0 ? '+' : ''}${fmtDist(r1(v))} ft`],
+    ['Wet/dry edge (biggest board-to-board drop)', `${(b.maxJump * 100).toFixed(0)}% of center`, (b.maxJump - a.maxJump) * 100, v => `${v > 0 ? '+' : ''}${v.toFixed(0)} pts`],
+    ['Ratio (center 18–22 : 3R–7R, as KOSI)', fmtRatio(b.ratio), Number.isFinite(a.ratio) && Number.isFinite(b.ratio) ? b.ratio - a.ratio : 0, v => `${v > 0 ? '+' : ''}${v.toFixed(1)}`],
+    ['Center : track (8–12)', fmtRatio(b.trackRatio), Number.isFinite(a.trackRatio) && Number.isFinite(b.trackRatio) ? b.trackRatio - a.trackRatio : 0, v => `${v > 0 ? '+' : ''}${v.toFixed(2)}`],
+    ['Oil in first 15 ft', `${(b.heads * 100).toFixed(0)}%`, (b.heads - a.heads) * 100, v => `${v > 0 ? '+' : ''}${v.toFixed(1)} pts`],
+    ['End sharpness (last 5 ft vs avg)', `${b.cliff.toFixed(2)}×`, b.cliff - a.cliff, v => `${v > 0 ? '+' : ''}${v.toFixed(2)}`],
+    MACHINE_HAS_DB
+      ? ['Reverse oil start / drop brush / distance', `${fmtDist(cur.revStart)} / ${cur.dropBrush ?? '?'} / ${fmtDist(cur.patternLength)} ft`, null]
+      : ['Reverse oil start / distance', `${fmtDist(cur.revStart)} / ${fmtDist(cur.patternLength)} ft`, null],
+  ];
+  $('metrics').innerHTML = cards.map(([k, v, d, f]) => {
+    let dHtml = '<span class="same">original</span>';
+    if (d !== null && d !== undefined && Math.abs(d) > 1e-6) dHtml = `<span class="${d > 0 ? 'up' : 'down'}">${f(d)} vs original</span>`;
+    else if (d === null) dHtml = '&nbsp;';
+    return `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${dHtml}</div></div>`;
+  }).join('');
+}
+
+function describeChanges() {
+  const items = [];
+  if (cur.revStart !== orig.revStart)
+    items.push(`<b>Length:</b> reverse oil starts at ${fmtDist(orig.revStart)} → ${fmtDist(cur.revStart)} ft and distance ${fmtDist(orig.patternLength)} → ${fmtDist(cur.patternLength)} ft${usesDB(cur) ? ` (drop brush ${orig.dropBrush} → ${cur.dropBrush} ft)` : ''}. The ball hooks ${cur.revStart > orig.revStart ? 'later' : 'earlier'}.`);
+  for (const dir of ['fwd', 'rev']) orig[dir].forEach((o, i) => {
+    const c = cur[dir][i];
+    const parts = [];
+    if (o.loads !== c.loads) parts.push(`loads ${o.loads} → ${c.loads}`);
+    if (o.speed !== c.speed) parts.push(`speed ${o.speed} → ${c.speed} ips`);
+    if (o.start !== c.start || o.end !== c.end) parts.push(`boards ${boardLabel(o.start)}–${boardLabel(o.end)} → ${boardLabel(c.start)}–${boardLabel(c.end)}`);
+    if (parts.length) items.push(`<b>${dir === 'fwd' ? 'Forward' : 'Reverse'} step ${i + 1}</b> (${boardLabel(o.start)}–${boardLabel(o.end)}): ${parts.join(', ')}`);
+  });
+  return items;
+}
+
+function renderChanges() {
+  const items = describeChanges();
+  if (!items.length) { $('changes').innerHTML = `<span class="muted">${orig.isNew ? 'This is a new pattern. To change it, go back to the designer, or edit the steps directly below.' : 'No changes from the original pattern.'}</span>`; return; }
+  $('changes').innerHTML = `<ul class="changes">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+}
+
+function stepTable(dir) {
+  const sh = sheetSteps(cur)[dir];
+  const rows = cur[dir].map((s, i) => {
+    const o = orig[dir][i];
+    const changed = o.loads !== s.loads || o.speed !== s.speed || o.start !== s.start || o.end !== s.end;
+    const speedOpts = [...new Set([...SPEEDS, s.speed])].sort((a, b) => a - b).map(v => `<option ${v === s.speed ? 'selected' : ''}>${v}</option>`).join('');
+    return `<tr class="${changed ? 'changed' : ''} ${s.loads === 0 ? 'dry' : ''}">
+      <td>${i + 1}</td>
+      <td><input type="number" min="1" max="39" value="${s.start}" data-dir="${dir}" data-i="${i}" data-f="start"> <span class="muted">${boardLabel(s.start)}</span></td>
+      <td><input type="number" min="1" max="39" value="${s.end}" data-dir="${dir}" data-i="${i}" data-f="end"> <span class="muted">${boardLabel(s.end)}</span></td>
+      <td><input type="number" min="0" max="20" value="${s.loads}" data-dir="${dir}" data-i="${i}" data-f="loads" ${o.loads === 0 ? 'disabled title="Dry travel step"' : ''}></td>
+      <td><select data-dir="${dir}" data-i="${i}" data-f="speed">${speedOpts}</select></td>
+      <td>${s.mic}</td>
+      <td>${sh[i].from.toFixed(2)} → ${sh[i].to.toFixed(2)}</td>
+      <td>${stepOil(s).toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+  return `<tr><th>#</th><th>Start board</th><th>End board</th><th>Loads</th><th>Speed</th><th>Mics</th><th>Distance (ft)</th><th>T.Oil (µL)</th></tr>${rows}`;
+}
+
+function renderTables() {
+  $('fwdTable').innerHTML = stepTable('fwd');
+  $('revTable').innerHTML = stepTable('rev');
+  $('revStart').value = cur.revStart;
+  $('patLenLabel').textContent = usesDB(cur)
+    ? `Distance ${fmtDist(cur.patternLength)} ft and drop brush ${cur.dropBrush} ft. Both move together with the reverse oil start.`
+    : `Distance ${fmtDist(cur.patternLength)} ft. It moves together with the reverse oil start (no drop brush: the brush is down for the whole reverse pass).`;
+  document.querySelectorAll('#fwdTable [data-f], #revTable [data-f]').forEach(el => el.addEventListener('change', e => {
+    const { dir, i, f } = e.target.dataset;
+    const c = clone(cur);
+    c[dir][+i][f] = Math.round(+e.target.value);
+    recompute(c);
+    const errs = validate(c);
+    if (errs.length) { alert(errs.join('\n')); renderTables(); return; }
+    cur = c; render();
+  }));
+}
+
+
+function renderCompare() {
+  const A = cur, B = refPat(), ma = metrics(A), mb = metrics(B);
+  const nameA = `${curName()}: ${$('outName').value.trim() || A.name.trim() || 'this pattern'}`;
+  const nameB = refName();
+  const sel = $('cmpSel').value;
+  $('cmpWhy').innerHTML = sel === 'house'
+    ? (isNewPat() ? `Comparing <b>your new pattern</b> with Kegel's standard house shot, so you can see how your design differs from a normal league pattern.`
+                  : `Comparing <b>this pattern</b> with Kegel's standard house shot.`)
+    : sel === 'orig'
+      ? (isNewPat() ? `Comparing <b>your new pattern</b> with how it was first created. They match until you edit the steps below.`
+                    : `Comparing <b>your adjusted pattern</b> with the original file, so you can see what the changes did.`)
+      : `Comparing <b>${isNewPat() ? 'your new pattern' : 'this pattern'}</b> with the file you picked.`;
+  $('cmpWhy').innerHTML += ' In the lane pictures and charts below, the comparison pattern is shown in grey or dashed lines.';
+  const fr = r => Number.isFinite(r) ? `${r.toFixed(1)} : 1` : '—';
+  const rows = [
+    ['Distance', `${fmtDist(A.patternLength)} ft`, `${fmtDist(B.patternLength)} ft`, A.patternLength - B.patternLength, ' ft'],
+    ['Reverse oil starts at', `${fmtDist(A.revStart)} ft`, `${fmtDist(B.revStart)} ft`, A.revStart - B.revStart, ' ft'],
+    ['Total oil', `${ma.volume.toFixed(2)} mL`, `${mb.volume.toFixed(2)} mL`, ma.volume - mb.volume, ' mL'],
+    ['Forward / reverse', `${ma.fwdVol.toFixed(1)} / ${ma.revVol.toFixed(1)}`, `${mb.fwdVol.toFixed(1)} / ${mb.revVol.toFixed(1)}`, null],
+    ['Ratio (18–22 : 3R–7R)', fr(ma.ratio), fr(mb.ratio), Number.isFinite(ma.ratio) && Number.isFinite(mb.ratio) ? ma.ratio - mb.ratio : null, ''],
+    ['Oil in first 15 ft', `${(ma.heads * 100).toFixed(0)}%`, `${(mb.heads * 100).toFixed(0)}%`, (ma.heads - mb.heads) * 100, ' pts'],
+    ['Back-end sharpness', `${ma.cliff.toFixed(2)}×`, `${mb.cliff.toFixed(2)}×`, ma.cliff - mb.cliff, ''],
+    ['Wet/dry edge (biggest drop)', `${(ma.maxJump * 100).toFixed(0)}%`, `${(mb.maxJump * 100).toFixed(0)}%`, (ma.maxJump - mb.maxJump) * 100, ' pts'],
+    ['Steps (forward / reverse)', `${A.fwd.length} / ${A.rev.length}`, `${B.fwd.length} / ${B.rev.length}`, null],
+  ];
+  const fd = (v, u) => v === null || Math.abs(v) < 0.005 ? '' : `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')}${u}`;
+  $('cmpTable').innerHTML = `<table class="steps" style="width:100%"><thead><tr><th></th><th>${nameA}</th><th>${nameB}</th><th>Difference</th></tr></thead><tbody>` +
+    rows.map(([k, a, b, d, u]) => `<tr><td>${k}</td><td>${a}</td><td>${b}</td><td>${fd(d, u)}</td></tr>`).join('') + '</tbody></table>';
+  $('cmpNameA').textContent = nameA; $('cmpNameB').textContent = nameB;
+  $('cmpDescA').innerHTML = describePlay(A).map(s => `<li>${s}</li>`).join('');
+  $('cmpDescB').innerHTML = describePlay(B).map(s => `<li>${s}</li>`).join('');
+}
+function updatePlaySection() {
+  const isNew = !!(orig && orig.isNew);
+  $('playCard').hidden = isNew;   // a new pattern is changed in the designer; fixes are for patterns run on the lanes
+  $('newNote').hidden = !isNew;
+}
+function render() {
+  updatePlaySection();
+  $('dbLegend').hidden = !usesDB(cur);
+  metricCards();
+  $('playHead').textContent = `How ${cur.name ? cur.name.trim() : 'this pattern'} will play`;
+  $('playDesc').innerHTML = describePlay(cur).map(s => `<li>${s}</li>`).join('');
+  const mw = machineWarnings(cur), M = machine();
+  $('machineWarn').innerHTML = mw.length
+    ? `<b>On your machine:</b> ${mw.join(' ')}` + (M && !orig.isNew ? ` <button id="convertBtn" class="primary" style="margin-left:6px">Convert this pattern for my ${M.name}</button>` : '')
+    : (cur.converted && M ? `<span class="ok">✓ Converted for the ${M.name}.</span>` : '');
+  if ($('convertBtn')) $('convertBtn').onclick = convertClicked;
+  renderCompare();
+  renderChanges();
+  renderTables();
+  drawHeatmaps();
+  drawCross();
+  drawLength();
+  const errs = validate(cur);
+  $('exportErr').textContent = errs.join(' ');
+}
+
+// ---------------------------------------------------------------------------
+// Charts (plain canvas)
+// ---------------------------------------------------------------------------
+const COLOR_STOPS = [[247, 241, 227], [198, 219, 239], [107, 174, 214], [33, 113, 181], [8, 48, 107]];
+function colorAt(t) {
+  t = Math.max(0, Math.min(1, t)) * (COLOR_STOPS.length - 1);
+  const i = Math.min(Math.floor(t), COLOR_STOPS.length - 2), f = t - i;
+  const c = COLOR_STOPS[i].map((v, k) => Math.round(v + (COLOR_STOPS[i + 1][k] - v) * f));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = +cv.getAttribute('height');
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+const LANE_FT = 60, DX = 0.25;
+function grid(p) {
+  const n = LANE_FT / DX, g = [];
+  for (let b = 1; b <= BOARDS; b++) g[b] = new Float32Array(n);
+  for (const s of spans(p)) {
+    for (let x = 0; x < n; x++) {
+      const ov = overlap(s.a, s.b, x * DX, (x + 1) * DX);
+      if (!ov) continue;
+      const v = s.mass * ov / (s.b - s.a) / DX;        // µL per foot on each board
+      for (let b = s.start; b <= s.end; b++) g[b][x] += v;
+    }
+  }
+  return g;
+}
+function drawHeatmaps() {
+  const ga = grid(refPat()), gb = grid(cur);
+  let max = 0;
+  for (const g of [ga, gb]) for (let b = 1; b <= BOARDS; b++) for (const v of g[b]) max = Math.max(max, v);
+  drawHeat($('heatA'), ga, max, refPat());
+  $('heatALabel').textContent = refName(); $('heatBLabel').textContent = curName();
+  drawHeat($('heatB'), gb, max, cur);
+  const sc = $('scale').getContext('2d');
+  for (let x = 0; x < 220; x++) { sc.fillStyle = colorAt(x / 219); sc.fillRect(x, 0, 1, 12); }
+  $('scaleMax').textContent = `0 → ${max.toFixed(0)} µL`;
+}
+function drawHeat(cv, g, max, p) {
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 36, R = 8, T = 6, B = 22, pw = w - L - R, ph = h - T - B;
+  const n = LANE_FT / DX, cw = pw / n, bh = ph / BOARDS;
+  for (let b = 1; b <= BOARDS; b++) for (let x = 0; x < n; x++) {
+    ctx.fillStyle = colorAt(max ? g[b][x] / max : 0);
+    ctx.fillRect(L + x * cw, T + (b - 1) * bh, cw + 0.6, bh + 0.6);
+  }
+  ctx.strokeStyle = '#bdb8a8'; ctx.strokeRect(L, T, pw, ph);
+  ctx.fillStyle = '#5d6677'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+  for (let ft = 0; ft <= LANE_FT; ft += 5) ctx.fillText(ft + (ft === 0 ? ' ft' : ''), L + ft / LANE_FT * pw, h - 7);
+  ctx.textAlign = 'right';
+  for (const b of [1, 10, 20, 30, 39]) ctx.fillText(boardLabel(b), L - 5, T + (b - 0.5) * bh + 4);
+  // arrows at ~15 ft
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  for (const b of [5, 10, 15, 20, 25, 30, 35]) {
+    const x = L + 15 / LANE_FT * pw, y = T + (b - 0.5) * bh;
+    ctx.beginPath(); ctx.moveTo(x + 5, y); ctx.lineTo(x - 2, y - 3); ctx.lineTo(x - 2, y + 3); ctx.fill();
+  }
+  if (usesDB(p)) {
+    ctx.setLineDash([4, 3]); ctx.strokeStyle = '#333';
+    const xd = L + p.dropBrush / LANE_FT * pw;
+    ctx.beginPath(); ctx.moveTo(xd, T); ctx.lineTo(xd, T + ph); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.strokeStyle = '#a83232';
+  const xl = L + p.patternLength / LANE_FT * pw;
+  ctx.beginPath(); ctx.moveTo(xl, T); ctx.lineTo(xl, T + ph); ctx.stroke();
+}
+function axes(ctx, L, T, pw, ph, xTicks, yMax, yFmt) {
+  ctx.strokeStyle = '#e2e0d8'; ctx.fillStyle = '#5d6677'; ctx.font = '11px system-ui';
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph - i / 4 * ph;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(yFmt(yMax * i / 4), L - 5, y + 4);
+  }
+  ctx.textAlign = 'center';
+  for (const [x, lbl] of xTicks) ctx.fillText(lbl, x, T + ph + 15);
+}
+function drawCross() { $('crossRefLbl').textContent = refName(); $('crossCurLbl').textContent = curName(); drawCrossOn($('crossChart'), refPat(), cur); }
+function drawCrossOn(cv, refP, p) {
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 44, R = 8, T = 8, B = 24, pw = w - L - R, ph = h - T - B;
+  const b = metrics(p).perBoard, a = refP ? metrics(refP).perBoard : b.map(() => 0);
+  const max = Math.max(...a, ...b) * 1.08 || 1;
+  const bw = pw / BOARDS;
+  axes(ctx, L, T, pw, ph, [1, 5, 10, 15, 20, 25, 30, 35, 39].map(n => [L + (n - 0.5) * bw, boardLabel(n)]), max, v => v.toFixed(0));
+  for (let n = 1; n <= BOARDS; n++) {
+    const x = L + (n - 1) * bw;
+    if (!refP) { ctx.fillStyle = '#1f5fa8'; ctx.fillRect(x + 1, T + ph - b[n] / max * ph, bw - 2, b[n] / max * ph); continue; }
+    ctx.fillStyle = '#c3c8d1'; ctx.fillRect(x + 1, T + ph - a[n] / max * ph, bw / 2 - 1, a[n] / max * ph);
+    ctx.fillStyle = '#1f5fa8'; ctx.fillRect(x + bw / 2, T + ph - b[n] / max * ph, bw / 2 - 1, b[n] / max * ph);
+  }
+}
+function drawLength() {
+  $('lenRefLbl').textContent = refName();
+  drawLengthOn($('lenChart'), refPat(), cur);
+}
+function drawLengthOn(cv, refP, p) {
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 44, R = 8, T = 8, B = 24, pw = w - L - R, ph = h - T - B;
+  const mb = metrics(p), ma = refP ? metrics(refP) : mb;
+  const xs = []; for (let x = 0; x < LANE_FT; x += 0.5) xs.push(x);
+  const series = [[20, '#1f5fa8'], [10, '#d07a12'], [5, '#6a9a3a']];
+  let max = 0;
+  const vals = (m, board) => xs.map(x => m.density(board, x, x + 0.5));
+  const data = series.map(([b, c]) => ({ c, A: vals(ma, b), B: vals(mb, b) }));
+  data.forEach(d => max = Math.max(max, ...d.A, ...d.B)); max = max * 1.08 || 1;
+  axes(ctx, L, T, pw, ph, [0, 10, 20, 30, 40, 50, 60].map(f => [L + f / LANE_FT * pw, f + ' ft']), max, v => v.toFixed(0));
+  const line = (arr, color, dash) => {
+    ctx.strokeStyle = color; ctx.lineWidth = dash ? 1.3 : 2; ctx.setLineDash(dash ? [4, 3] : []);
+    ctx.beginPath();
+    arr.forEach((v, i) => { const x = L + (xs[i] + 0.25) / LANE_FT * pw, y = T + ph - v / max * ph; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  };
+  data.forEach(d => { if (refP) line(d.A, d.c, true); line(d.B, d.c, false); });
+}
+
+// ---------------------------------------------------------------------------
+
+// Plain-language "how it will play", from the measured shape. Thresholds come from the 22 calibration
+// patterns (house shots ~10-12:1, sport <=3:1; back-end sharpness 0.5-0.95; edge drop 9-56% of center).
+function describeBasics(d, r, vol) {
+  const out = [];
+  const len = d <= 37 ? 'short' : d <= 42 ? 'medium' : 'long';
+  out.push({
+    short: `Short (${d} ft): the ball finds friction early and hooks sooner, so most bowlers play farther outside with more angle; strong balls can over-hook.`,
+    medium: `Medium length (${d} ft): an all-round length that suits most styles, with play around the 2nd arrow (10 board) for typical league bowlers.`,
+    long: `Long (${d} ft): the ball skids farther before it hooks, so bowlers play straighter or move deeper inside, and stronger, rougher balls help.`,
+  }[len]);
+  out.push(!Number.isFinite(r) || r >= 10 ? `Very forgiving (${Number.isFinite(r) ? r.toFixed(1) : 'no outside oil'} : 1): misses outside hook back, misses inside hold, so scores run high.`
+    : r >= 6 ? `Forgiving house shape (${r.toFixed(1)} : 1): there's miss room on both sides of the target.`
+    : r > 3 ? `Moderate miss room (${r.toFixed(1)} : 1): a challenge-style shot where accuracy matters more.`
+    : `Sport-flat (${r.toFixed(1)} : 1): very little miss room, so misses don't come back; it rewards accuracy and spare shooting.`);
+  out.push(vol < 18 ? `Light oil (${vol.toFixed(1)} mL): more hook overall and it breaks down quickly, which suits plastic and urethane balls and open play.`
+    : vol > 27 ? `Heavy oil (${vol.toFixed(1)} mL): less hook and it lasts longer through a block, but there's more carrydown risk late.`
+    : `Normal oil volume (${vol.toFixed(1)} mL).`);
+  return out;
+}
+function describePlay(p) {
+  const m = metrics(p), out = describeBasics(p.patternLength, m.ratio, m.volume);
+  out.push(m.cliff >= 0.75 ? 'Sharp back ends: the oil stops abruptly, so the ball changes direction hard (angular) once it leaves the pattern.'
+    : m.cliff < 0.56 ? 'Smooth back ends: the oil fades out gradually, so the ball arcs instead of snapping.'
+    : 'Medium back-end motion.');
+  const e = m.maxJump * 100;
+  if (e >= 25) out.push(`Noticeable wet/dry edge (the biggest board-to-board drop is ${e.toFixed(0)}% of the center oil): the ball can skid and then grab hard when it crosses to the dry boards.`);
+  else if (e <= 15) out.push('Well-blended across the lane: oil tapers off gradually toward the gutters.');
+  if (m.heads >= 0.65) out.push('Front-heavy: lots of oil in the first 15 ft, so the heads hold up, but the ball may skid early.');
+  else if (m.heads <= 0.5) out.push('Lighter in the heads: the ball reads the lane sooner, and the heads may dry out faster with traffic.');
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Convert a pattern for the selected machine: replace what it can't run (per-step pumps, a second tank,
+// buffer-speed changes, a drop brush), then tune loads/speeds/widths so the oil on the lane matches the
+// original as closely as possible: across the lane (oil per board) and down the lane (center, track, outside).
+// ---------------------------------------------------------------------------
+const MATCH_BOARDS = [3, 5, 8, 10, 13, 15, 18, 20];
+const MATCH_BIN = 3;   // ft
+function shapeOf(p) {
+  const m = metrics(p), end = Math.max(...spans(p).map(s => s.b), 1), down = [];
+  for (const b of MATCH_BOARDS) for (let x = 0; x < end; x += MATCH_BIN) down.push(m.density(b, x, Math.min(end, x + MATCH_BIN)));
+  return { m, cross: m.perBoard.slice(1), down, end };
+}
+function convertForMachine(src, pumpLine) {
+  const M = machine(), notes = [];
+  const c = clone(src);
+  const all = () => [...c.fwd, ...c.rev];
+  c.converted = { multiOff: false, tanks: false, buf: null };
+  if (M && !M.perStepMic && src.pump === 'MULTI') {
+    const pump = pumpLine || 50;
+    for (const s of all()) {
+      if (s.loads > 0 && s.mic !== pump) {
+        const travel = s.loads * s.speed, newLoads = Math.max(1, Math.round(s.loads * s.mic / pump));
+        s.loads = newLoads;
+        s.speed = SPEEDS.reduce((a, v) => Math.abs(v - travel / newLoads) < Math.abs(a - travel / newLoads) ? v : a, SPEEDS[0]);
+      }
+      s.mic = pump;
+    }
+    c.pump = pump; c.converted.multiOff = true;
+    notes.push(`Per-step pump settings replaced with your single ${pump} µL setting; loads and speeds were re-worked so each step puts down about the same oil over the same distance.`);
+  }
+  if (M && !M.dualTanks && all().some(s => s.tank && s.tank !== 'A')) {
+    for (const s of all()) if (s.tank) s.tank = 'A';
+    c.converted.tanks = true;
+    const [nA, nB] = LAYOUT.tankNames.map(i => (file && file.lines[i] || '').trim());
+    const which = nA && nB && nA !== nB ? ` Tank A held ${nA} and tank B held ${nB}; your machine will put down one conditioner, so the feel can differ where ${nB} was used.` : nA && nA === nB ? ` Both tanks held ${nA}, so the feel should be the same.` : ' If tank B held a different conditioner, the feel can\'t be reproduced exactly.';
+    notes.push('Steps that used the second conditioner tank (B) now use your one tank; the oil amounts match.' + which);
+  }
+  const bufs = all().map(s => s.buf).filter(Boolean);
+  if (M && M.varBuffer !== true && new Set(bufs).size > 1) {
+    const common = bufs.sort((a, b) => bufs.filter(v => v === a).length - bufs.filter(v => v === b).length).pop();
+    for (const s of all()) if (s.buf) s.buf = common;
+    c.converted.buf = common;
+    notes.push(`Buffer speed set to ${common} on every step (your machine has one buffer speed).`);
+  }
+  if (!MACHINE_HAS_DB && src.dropBrush !== null && src.dropBrush < src.patternLength - 0.5) {
+    c.dropBrush = src.patternLength;
+    notes.push(`Designed with the brush dropping at ${fmtDist(src.dropBrush)} ft; your brush stays down for the whole reverse pass, so the drop brush is set to the distance (${fmtDist(src.patternLength)} ft). The tuner can't model buffing, so expect the back end to read a little smoother than the original.`);
+  }
+  recompute(c);
+  // If the re-worked loads overran a step, fall back to the original loads/speeds for that direction's steps one at a time.
+  for (const dir of ['fwd', 'rev']) for (let i = 0; i < c[dir].length && validate(c).length; i++) {
+    c[dir][i].loads = src[dir][i].loads; c[dir][i].speed = src[dir][i].speed; recompute(c);
+  }
+  // Match the original's oil shape.
+  const ref = shapeOf(src);
+  const sc = p => {
+    const sh = shapeOf(p);
+    const n2 = a => a.reduce((s, v) => s + v * v, 0) || 1;
+    const e = (a, b) => a.reduce((s, v, i) => s + (v - (b[i] || 0)) ** 2, 0) / n2(b);
+    let s = 60 * e(sh.cross, ref.cross) + 60 * e(sh.down, ref.down);
+    s += ((sh.m.volume - ref.m.volume) / SCALE.volume) ** 2 + ((Math.log(Math.min(sh.m.ratio, 60)) - Math.log(Math.min(ref.m.ratio, 60))) / SCALE.ratio) ** 2;
+    s += ((sh.m.cliff - ref.m.cliff) / SCALE.cliff) ** 2 * 0.5 + ((sh.m.heads - ref.m.heads) / SCALE.heads) ** 2 * 0.5;
+    return s + 0.1 * countChanges(src, p);
+  };
+  let best = c, bestScore = validate(c).length ? Infinity : sc(c);
+  for (let iter = 0; iter < 80; iter++) {
+    let next = null, nextScore = bestScore;
+    for (const cand of candidates(best, true)) { const s = sc(cand); if (s < nextScore - 1e-6) { next = cand; nextScore = s; } }
+    if (!next) break;
+    best = next; bestScore = nextScore;
+  }
+  best.converted = c.converted;
+  return { pattern: best, notes };
+}
+function matchReport(a, b) {   // how close b plays to a
+  const ma = metrics(a), mb = metrics(b), sa = shapeOf(a), sb = shapeOf(b);
+  const sim = (x, y) => { const d = x.reduce((s, v, i) => s + Math.abs(v - (y[i] || 0)), 0), t = x.reduce((s, v) => s + Math.abs(v), 0) || 1; return Math.max(0, 100 * (1 - d / t)); };
+  return {
+    cross: sim(sa.cross, sb.cross), down: sim(sa.down, sb.down),
+    rows: [['Total oil', `${ma.volume.toFixed(2)} mL`, `${mb.volume.toFixed(2)} mL`],
+      ['Ratio', `${ma.ratio.toFixed(1)} : 1`, `${mb.ratio.toFixed(1)} : 1`],
+      ['Distance', `${fmtDist(a.patternLength)} ft`, `${fmtDist(b.patternLength)} ft`],
+      ['Oil in first 15 ft', `${(ma.heads * 100).toFixed(0)}%`, `${(mb.heads * 100).toFixed(0)}%`],
+      ['Back-end sharpness', ma.cliff.toFixed(2), mb.cliff.toFixed(2)]],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Create a new pattern from a type and targets. The steps are laid out the way Kegel house patterns
+// usually are (full-width strip at the foul line, center loads narrowing downlane, dry finish; reverse
+// loads coming back to a full-width strip), then the optimizer tunes loads, speeds and widths to the
+// targets. Cleaning and machine settings come from a base file, so only the oil differs.
+// ---------------------------------------------------------------------------
+const PATTERN_TYPES = {
+  house:     { label: 'House / league', edge: 9, dist: 41, vol: 24, ratio: 10, distRange: [36, 46], ratioRange: [8, 14],
+               note: 'Forgiving: heavy oil in the middle, drier outside, so misses come back to the pocket. Also the usual pattern for open bowling.' },
+  challenge: { label: 'Challenge', edge: 6, dist: 40, vol: 24, ratio: 6, distRange: [36, 44], ratioRange: [4, 8],
+               note: 'Between house and sport: some miss room, but accuracy matters.' },
+  sport:     { label: 'Sport', edge: 4, dist: 41, vol: 25, ratio: 2.8, distRange: [34, 48], ratioRange: [1.5, 3],
+               note: 'USBC Sport needs 3:1 or less. Oil spread wide across the lane: little miss room.' },
+};
+const BACKENDS = { smooth: 0.75, normal: 1, sharp: 1.3 };
+const EDGES = { blended: 0.7, normal: 1, sharp: 1.3 };      // wet/dry edge vs. the standard layout
+const FRONT = { lighter: -0.05, normal: 0, heavier: 0.05 };   // share of oil in the first 15 ft
+
+// New patterns follow the drop-brush checkbox: with the upgrade, the brush drops the same distance past the
+// reverse oil start as in the base pattern; without it, the brush is down for the whole reverse pass (= distance).
+function setNewDropBrush(p) {
+  if (!p.isNew || p.dbGap === null || p.dbGap === undefined) return;
+  p.dropBrush = MACHINE_HAS_DB ? Math.min(p.patternLength, p.revStart + p.dbGap) : p.patternLength;
+}
+function writeNewSteps(p, lines, set) {
+  const blank = (i) => set(i, '');
+  for (const dir of ['fwd', 'rev']) {
+    const L = LAYOUT[dir];
+    const base = p.baseStep || {};
+    for (let i = 0; i < LAYOUT.slots; i++) {
+      const s = p[dir][i];
+      const tankOk = !(dir === 'fwd' && L.tank + i >= LAYOUT.rev.tank);   // forward tank slots stop where reverse ones begin
+      if (s) {
+        set(L.start + i, String(s.start)); set(L.end + i, String(s.end));
+        set(L.loads + i, String(s.loads)); set(L.speed + i, String(s.speed));
+        set(L.stop + i, fmtDist(s.stop));
+        set(L.startLbl + i, boardLabel(s.start)); set(L.endLbl + i, boardLabel(s.end));
+        set(L.mic + i, String(base.mic ?? 50)); set(L.buf + i, base.buf || '3');
+        if (tankOk) set(L.tank + i, base.tank || 'A');
+      } else {
+        for (const k of ['start', 'end', 'loads', 'speed', 'stop', 'startLbl', 'endLbl', 'mic', 'buf']) blank(L[k] + i);
+        if (tankOk) blank(L.tank + i);
+      }
+    }
+  }
+}
+
+function newSkeleton(base, type, dist) {
+  const T = PATTERN_TYPES[type];
+  const e = T.edge;
+  const gap = Math.min(8, Math.max(3, Math.round(base.patternLength - base.revStart) || 6));
+  const revStart = dist - gap;
+  const mic = typeof base.pump === 'number' ? base.pump : (base.fwd[0].mic || 50);
+  const mk = (start, end, loads, speed, stop = null) => ({ start, end, loads, speed, stop, mic, buf: base.fwd[0].buf, tank: base.fwd[0].tank });
+  const split = (total, w) => { const sw = w.reduce((a, b) => a + b, 0); return w.map(x => Math.max(1, Math.round(total * x / sw))); };
+  // Forward oil reaches about 65% of the distance, reverse oil comes back to about 15% (like the house pattern).
+  const fl = split((0.65 * dist) / stepLen(mk(2, 38, 1, 18)), [1, 2, 3, 4, 1]);
+  const rl = split((revStart - 0.15 * dist) / stepLen(mk(2, 38, 1, 18)) - 1, [2, 2, 3, 3, 1]);
+  const p = {
+    name: '', pump: base.pump, patternLength: dist, revStart,
+    // Without the drop-brush upgrade the brush is down for the whole reverse pass, which a drop brush at the distance describes.
+    dbGap: base.dropBrush === null ? null : Math.max(0, base.dropBrush - base.revStart),
+    dropBrush: null,
+    dropBrushLine: base.dropBrushLine, stopsInFile: true, isNew: true,
+    baseStep: { mic, buf: base.fwd[0].buf, tank: base.fwd[0].tank },
+    fwd: [mk(2, 38, 1, 14), ...fl.map((n, k) => mk(e + k, 40 - e - k, n, 18)), mk(2, 38, 0, 18, dist - 5), mk(2, 38, 0, 22, dist)],
+    rev: [mk(2, 38, 0, 30, revStart), ...rl.map((n, k) => mk(e + 3 - k, 37 - e + k, n, 18)), mk(2, 38, 1, 18), mk(2, 38, 0, 18, 0)],
+  };
+  setNewDropBrush(p);
+  recompute(p);
+  // If the forward oil runs into the dry finish, trim loads from the back of the forward center steps.
+  for (let k = 5; k >= 1 && validate(p).length; ) { if (p.fwd[k].loads > 1) { p.fwd[k].loads--; recompute(p); } else k--; }
+  for (let k = 1; k <= 5 && validate(p).length; ) { if (p.rev[k].loads > 1) { p.rev[k].loads--; recompute(p); } else k++; }
+  return p;
+}
+
+function createPattern(base, opts) {
+  // opts: { type, dist, vol, ratio, backend, edge, front }
+  const start = newSkeleton(base, opts.type, opts.dist);
+  const m0 = metrics(start);
+  // back/edge: a named choice or a multiplier (1 = normal); front: a named choice or a share offset (0 = normal)
+  const bk = typeof opts.backend === 'number' ? opts.backend : BACKENDS[opts.backend || 'normal'];
+  const ed = typeof opts.edge === 'number' ? opts.edge : EDGES[opts.edge || 'normal'];
+  const fr = typeof opts.front === 'number' ? opts.front : FRONT[opts.front || 'normal'];
+  const t = { volume: opts.vol, ratio: Math.log(Math.min(opts.ratio, 60)), cliff: m0.cliff * bk, edge: m0.edge * ed, heads: m0.heads + fr };
+  const w = { volume: 1, ratio: 2, cliff: bk === 1 ? 0.3 : 0.8, edge: ed === 1 ? 0.25 : 0.8, heads: fr === 0 ? 0.25 : 0.8 };
+  const sc = p => { const m = metrics(p); const a = { volume: m.volume, ratio: Math.log(Math.min(m.ratio, 60)), cliff: m.cliff, edge: m.edge, heads: m.heads };
+    return Object.keys(w).reduce((s, k) => s + w[k] * ((a[k] - t[k]) / SCALE[k]) ** 2, 0); };
+  let best = start, bestScore = sc(start);
+  for (let iter = 0; iter < 80; iter++) {
+    let next = null, nextScore = bestScore;
+    for (const c of candidates(best, true)) { const s = sc(c); if (s < nextScore - 1e-6) { next = c; nextScore = s; } }
+    if (!next) break;
+    best = next; bestScore = nextScore;
+  }
+  return best;
+}
+
+// Wiring
+// ---------------------------------------------------------------------------
+buildGoals();
+buildSliders();
+$('loadSample').onclick = () => loadText(SAMPLE, 'the 2022 Starting House Pattern');
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(t => loadText(t, f.name)); });
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) f.text().then(t => loadText(t, f.name)); });
+$('solve').onclick = () => {
+  $('solveMsg').textContent = 'Working…';
+  $('convReport').innerHTML = '';
+  setTimeout(() => {
+    const exact = $('exactMode').checked;
+    cur = clone(convBase || orig);
+    cur = exact ? optimizeExact({ dist: parseFloat($('xDist').value), vol: parseFloat($('xVol').value), ratio: parseFloat($('xRatio').value) }) : optimize();
+    const n = describeChanges().length;
+    let msg = n ? `Found ${n} change${n > 1 ? 's' : ''}.` : 'No step change gets closer to those goals; try a bigger move.';
+    const wantEnd = metrics(orig).oilEnd + goalVals.length;
+    if (goalVals.length && Math.abs(metrics(cur).oilEnd - wantEnd) >= 1)
+      msg += ` The length only reached ${fmtDist(r1(metrics(cur).oilEnd))} ft without breaking another limit.`;
+    if (exact) msg = (n ? `Found ${n} change${n > 1 ? 's' : ''}. ` : 'No change gets closer. ') + exactResult();
+    $('solveMsg').textContent = msg;
+    render();
+    $('changesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 20);
+};
+$('hasDB').checked = MACHINE_HAS_DB;
+$('hasDB').addEventListener('change', e => {
+  MACHINE_HAS_DB = e.target.checked;
+  try { localStorage.setItem('tuner.hasDropBrush', MACHINE_HAS_DB ? 'yes' : 'no'); } catch {}
+  for (const q of [orig, cur]) if (q && q.isNew) setNewDropBrush(q);
+  if (cur) render();
+});
+$('resetGoals').onclick = () => { document.querySelectorAll('#presets button').forEach(x => x.classList.remove('primary')); $('presetWhy').textContent = ''; for (const g of GOALS) goalVals[g.key] = 0; syncGoalInputs(); };
+$('resetPattern').onclick = () => { $('convReport').innerHTML = ''; convBase = null; cur = clone(orig); $('solveMsg').textContent = ''; render(); };
+$('revStart').addEventListener('change', e => {
+  const c = clone(cur); shiftLength(c, Math.round(+e.target.value) - c.revStart); recompute(c);
+  const errs = validate(c); if (errs.length) { alert(errs.join('\n')); renderTables(); return; }
+  cur = c; render();
+});
+$('download').onclick = () => {
+  const errs = validate(cur);
+  if (errs.length) { $('exportErr').textContent = errs.join(' '); return; }
+  const name = $('outName').value.trim() || orig.name.trim();
+  const blob = new Blob([writeKosi(cur, name)], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|]/g, '_') + '.txt'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+$('cmpSel').addEventListener('change', e => {
+  const v = e.target.value; $('cmpMsg').textContent = '';
+  if (v === 'orig') { cmp = null; if (cur) render(); }
+  else if (v === 'house') { cmp = HOUSE_CMP(); if (cur) render(); }
+  else $('cmpFile').click();
+});
+$('cmpFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) { $('cmpSel').value = cmp ? $('cmpSel').value : 'orig'; return; }
+  f.text().then(t => {
+    try { const q = parseKosi(t).pattern; cmp = { pattern: q, name: q.name.trim() || f.name }; $('cmpMsg').textContent = `Comparing with ${f.name}.`; }
+    catch (err) { $('cmpMsg').innerHTML = `<span class="err">Couldn't read ${f.name}:</span> ${err.message}`; cmp = null; $('cmpSel').value = 'orig'; }
+    e.target.value = ''; if (cur) render();
+  });
+});
+
+$('machineSel').innerHTML += MACHINES.map(m => `<option value="${m.id}">${m.name} (${m.years})</option>`).join('');
+function showMachineInfo() {
+  const m = machine();
+  $('machineMore').hidden = !m;
+  $('machineInfo').innerHTML = m
+    ? `KOSI: ${m.kosi}. Stores ${m.memory}; patterns go in by ${m.entry}.${m.dualTanks ? ' Two conditioner tanks.' : ''}${m.note ? ' ' + m.note : ''} Six drive speeds, 10–30 ips.`
+    : '';
+  $('dbHint').textContent = (m ? '' : 'Pick your model to get warnings when a pattern uses features it doesn\'t have. ') +
+    (m ? MACHINE_DROP_TEXT[m.drop] : 'Not sure about the drop brush? Original Kustodians and Kustodian Plus only have one if the upgrade kit was added.');
+}
+$('machineSel').value = MACHINE;
+$('machineSel').addEventListener('change', e => {
+  MACHINE = e.target.value;
+  try { localStorage.setItem('tuner.machine', MACHINE); } catch {}
+  const m = machine();
+  if (m && m.drop === 'upgrade' && $('hasDB').checked) { $('hasDB').checked = false; $('hasDB').dispatchEvent(new Event('change')); }
+  showMachineInfo();
+  if (cur) render();
+});
+showMachineInfo();
+
+// Exact targets: turn "make it 40 ft, 22 mL, 8:1" into the same goals the sliders set, measured from the pattern as loaded.
+const EXACT_KEYS = ['length', 'volume', 'ratio'];
+function fillExact() {
+  if (!orig) return;
+  const m = metrics(orig);
+  $('xDist').value = fmtDist(orig.patternLength);
+  $('xVol').value = m.volume.toFixed(1);
+  $('xRatio').value = Number.isFinite(m.ratio) ? m.ratio.toFixed(1) : '';
+  $('xNow').textContent = `Now: ${fmtDist(orig.patternLength)} ft, ${m.volume.toFixed(2)} mL, ${Number.isFinite(m.ratio) ? m.ratio.toFixed(1) + ' : 1' : 'no outside oil'}.`;
+  exactWarn();
+}
+function exactWarn() {
+  const r = +$('xRatio').value, w = [];
+  if (r > 15) w.push('Above 15:1 is heavily blocked.');
+  $('xWarn').textContent = w.join(' ');
+}
+function exactResult() {
+  const m = metrics(cur), out = [];
+  const d = parseFloat($('xDist').value), v = parseFloat($('xVol').value), r = parseFloat($('xRatio').value);
+  out.push(`${fmtDist(cur.patternLength)} ft${Number.isFinite(d) && Math.abs(cur.patternLength - d) >= 1 ? ` (wanted ${d})` : ''}`);
+  out.push(`${m.volume.toFixed(2)} mL${Number.isFinite(v) && Math.abs(m.volume - v) > 0.5 ? ` (wanted ${v})` : ''}`);
+  out.push(`${Number.isFinite(m.ratio) ? m.ratio.toFixed(1) : '—'} : 1${Number.isFinite(r) && Math.abs(m.ratio - r) > Math.max(0.3, r * 0.08) ? ` (wanted ${r})` : ''}`);
+  let tip = '';
+  if (Number.isFinite(r) && m.ratio < r - Math.max(0.3, r * 0.08))
+    tip = ' The ratio is held down by the oil the full-width steps put on the outside boards; to go higher, add center oil (more total oil) or edit the full-width steps by hand.';
+  else if (Number.isFinite(r) && m.ratio > r + Math.max(0.3, r * 0.08))
+    tip = ' To get the ratio lower, the outside boards need more oil: try widening steps by hand.';
+  return `Result: ${out.join(', ')}.${tip}`;
+}
+$('exactMode').addEventListener('change', e => {
+  $('exactBox').hidden = !e.target.checked;
+  if (e.target.checked) { fillExact(); for (const k of EXACT_KEYS) goalVals[k] = 0; }
+  syncGoalInputs();
+});
+for (const id of ['xDist', 'xVol', 'xRatio']) $(id).addEventListener('input', exactWarn);
+
+function convertClicked() {
+  const M = machine(); if (!M) return;
+  $('solveMsg').textContent = 'Converting…';
+  setTimeout(() => {
+    const { pattern, notes } = convertForMachine(orig, parseFloat(file.lines[LAYOUT.pump]) || 50);
+    cur = pattern; convBase = clone(pattern);
+    $('outName').value = `TEST ${orig.name.trim()} for ${M.name.replace(/\s*[\/(].*$/, '')}`;
+    const r = matchReport(orig, cur);
+    $('convReport').innerHTML = `<h3 style="margin:0 0 4px">Converted for the ${M.name}</h3>
+      <ul style="margin:0 0 8px;padding-left:20px;line-height:1.5">${notes.map(n => `<li>${n}</li>`).join('')}</ul>
+      <p style="margin:0 0 6px"><b>How closely it matches the original:</b> oil across the lane ${r.cross.toFixed(0)}% the same, oil down the lane ${r.down.toFixed(0)}% the same.</p>
+      <table style="max-width:520px"><thead><tr><th></th><th>Original</th><th>Converted</th></tr></thead><tbody>${r.rows.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table>
+      <p class="muted" style="margin:6px 0 0">The step changes are listed above. Check the converted pattern in KOSI before running it.</p>`;
+    $('solveMsg').textContent = '';
+    render();
+    $('changesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 20);
+}
+
+// Create-a-pattern panel: 1 type, 2 scoring (plus optional ball motion / lasting), 3 fine-tune sliders, 4 create.
+const cVals = {};
+const C_SLIDERS = [
+  { key: 'dist', label: 'Pattern length', help: 'Where the ball hooks (KOSI distance)', left: 'Shorter (hooks earlier)', right: 'Longer (hooks later)', min: 30, max: 52, step: 1, fmt: v => `${v} ft` },
+  { key: 'vol', label: 'Overall hook', help: 'Total oil', left: 'More hook (drier)', right: 'Less hook (wetter)', min: 8, max: 34, step: 0.5, fmt: v => `${v} mL` },
+  { key: 'ratio', label: 'Miss room', help: 'Center (18–22) : outside (3R–7R)', left: 'Tougher / sport', right: 'More forgiving', min: 1.5, max: 20, step: 0.1, fmt: v => `${v} : 1` },
+  { key: 'back', label: 'Back-end motion', help: 'How suddenly the oil ends', left: 'Smoother / arc', right: 'Sharper / angular', min: -40, max: 40, step: 5, fmt: v => v === 0 ? 'normal' : `${v > 0 ? '+' : ''}${v}% end oil` },
+  { key: 'edge', label: 'Wet/dry edge', help: 'How suddenly oil drops off toward the outside', left: 'Blended (gradual)', right: 'Sharper edge', min: -50, max: 50, step: 5, fmt: v => v === 0 ? 'normal' : `${v > 0 ? '+' : ''}${v}% edge` },
+  { key: 'front', label: 'Holds up to traffic', help: 'Share of oil in the first 15 ft', left: 'Less front oil', right: 'More front oil', min: -10, max: 10, step: 1, fmt: v => v === 0 ? 'normal' : `${v > 0 ? '+' : ''}${v} pts` },
+];
+function cSync() {
+  for (const s of C_SLIDERS) { $('c_' + s.key).value = cVals[s.key]; $('cv_' + s.key).textContent = s.fmt(cVals[s.key]); }
+  $('cWarn').innerHTML = designWarnings().map(x => `<li>${x}</li>`).join('');
+  $('cWarn').hidden = !$('cWarn').innerHTML;
+  $('cPlay').innerHTML = describeDesign().map(x => `<li>${x}</li>`).join('');
+  clearTimeout(previewTimer); previewTimer = setTimeout(drawDesignPreview, 120);
+}
+// Live preview: build the pattern exactly as "Create pattern" would (about 15 ms) and draw it.
+let previewTimer = null, samplePattern = null;
+function designBase() {
+  if ($('cOwn').checked && orig && !orig.isNew) return orig;
+  return samplePattern || (samplePattern = parseKosi(SAMPLE).pattern);
+}
+function designOpts() {
+  return { type: designType, dist: cVals.dist, vol: cVals.vol, ratio: cVals.ratio, backend: 1 + cVals.back / 100, edge: 1 + cVals.edge / 100, front: cVals.front / 100 };
+}
+function drawDesignPreview() {
+  if ($('createWrap').hidden) return;
+  const p = createPattern(designBase(), designOpts()), m = metrics(p), g = grid(p);
+  let max = 0; for (let b = 1; b <= BOARDS; b++) for (const v of g[b]) max = Math.max(max, v);
+  drawHeat($('cHeat'), g, max, p);
+  const sc = $('cScale').getContext('2d');
+  for (let x = 0; x < 160; x++) { sc.fillStyle = colorAt(x / 159); sc.fillRect(x, 0, 1, 12); }
+  $('cScaleMax').textContent = `0 → ${max.toFixed(0)} µL`;
+  $('cDbLegend').hidden = !usesDB(p);
+  drawCrossOn($('cCross'), null, p);
+  drawLengthOn($('cLen'), null, p);
+  $('cPrevStats').textContent = `Preview: ${fmtDist(p.patternLength)} ft, ${m.volume.toFixed(1)} mL, ${Number.isFinite(m.ratio) ? m.ratio.toFixed(1) : '—'} : 1.`;
+}
+// How the pattern being designed will play, straight from the sliders (the loaded pattern is described further down the page).
+function describeDesign() {
+  const v = cVals, out = describeBasics(v.dist, v.ratio, v.vol);
+  out.push(v.back >= 15 ? 'Sharper back ends: the oil stops more abruptly, so the ball changes direction harder once it leaves the pattern.'
+    : v.back <= -15 ? 'Smoother back ends: the oil fades out gradually, so the ball arcs instead of snapping.'
+    : 'Medium back-end motion.');
+  if (v.edge >= 15) out.push('Sharper wet/dry edge: the ball can skid and then grab hard when it crosses to the dry boards.');
+  else if (v.edge <= -15) out.push('Well-blended across the lane: oil tapers off gradually toward the gutters.');
+  if (v.front >= 4) out.push('More oil in the first 15 ft: the heads hold up to traffic, but the ball may skid a little longer.');
+  else if (v.front <= -4) out.push('Less oil in the first 15 ft: the ball reads the lane sooner, and the heads may dry out faster with traffic.');
+  return out;
+}
+// Anything goes, but say what the lanes will do when a setting is outside the usual range.
+function designWarnings() {
+  const T = PATTERN_TYPES[designType], v = cVals, w = [];
+  if (v.ratio > 15) w.push(`<b>Miss room ${v.ratio} : 1 is blocked.</b> Kegel and USBC advise against going past 15 : 1: misses get steered to the pocket, so bowlers stop improving and spare skills suffer; the wet/dry edge gets harsh and carrydown risk goes up. Most new patterns also can't quite reach it, because the foul-line strip keeps some oil outside.`);
+  else if (v.ratio > T.ratioRange[1]) w.push(`<b>Miss room ${v.ratio} : 1 is easier than a usual ${T.label.split(' ')[0].toLowerCase()} pattern</b> (${T.ratioRange[0]}–${T.ratioRange[1]} : 1). Expect higher scores than normal for this type.`);
+  if (v.ratio < T.ratioRange[0]) w.push(`<b>Miss room ${v.ratio} : 1 is tougher than a usual ${T.label.split(' ')[0].toLowerCase()} pattern</b> (${T.ratioRange[0]}–${T.ratioRange[1]} : 1). Misses won't come back as they usually would, and averages will drop.`);
+  if (designType === 'sport' && v.ratio > 3) w.push('<b>Not a USBC Sport pattern:</b> Sport patterns must be 3 : 1 or less, so scores from it can\'t count as Sport scores.');
+  if (v.dist > T.distRange[1]) w.push(`<b>${v.dist} ft is long for this type</b> (usual ${T.distRange[0]}–${T.distRange[1]} ft): the ball skids farther before it hooks, which is hard on slower speeds, lower rev rates and plastic or urethane balls; bowlers have to move deep inside.`);
+  if (v.dist < T.distRange[0]) w.push(`<b>${v.dist} ft is short for this type</b> (usual ${T.distRange[0]}–${T.distRange[1]} ft): the ball hooks early and hard, the back end dries out quickly and strong balls can over-hook.`);
+  if (v.vol > 30) w.push(`<b>${v.vol} mL is heavy oil:</b> more carrydown (oil pushed onto the back end and pin deck), so the ball can quit late and pins slide for weak carry; it uses more conditioner and lanes take longer to break down.`);
+  else if (v.vol > 27 && v.back > 0) w.push('<b>Heavy oil with a sharper back end:</b> oil left at the end of the pattern is what gets carried down. Expect carrydown after a few games; ease the back-end slider toward smoother or use less oil.');
+  if (v.vol < 16) w.push(`<b>${v.vol} mL is light oil:</b> lots of hook, and the track dries up within a few games, so the lanes break down quickly and play gets harder as the night goes on.`);
+  if (v.back >= 30) w.push('<b>Very sharp back end:</b> the ball can snap hard and play jumpy from game 1, and the extra oil at the end of the pattern adds carrydown.');
+  if (v.back <= -30) w.push('<b>Very smooth back end:</b> the ball arcs early and can roll out, with less entry angle and weaker carry.');
+  if (v.edge >= 30) w.push('<b>Very sharp wet/dry edge:</b> the ball skids then snaps when it crosses into the dry, so the lanes are hard to read and small misses feel big.');
+  if (v.edge <= -35) w.push('<b>Very blended wet/dry edge:</b> there is little dry hold area outside, so misses to the right don\'t come back as well.');
+  if (v.front >= 6) w.push('<b>Heavy front oil:</b> the ball skids longer before reading the lane, and slower or weaker balls may not hook enough.');
+  if (v.front <= -6) w.push('<b>Light front oil:</b> the ball reads the heads early and the front of the lane breaks down quickly.');
+  return w;
+}
+$('cGoals').innerHTML = C_SLIDERS.map(s => `
+  <div class="goal">
+    <div class="lbl">${s.label}<small>${s.help}</small></div>
+    <div><input type="range" id="c_${s.key}" min="${s.min}" max="${s.max}" step="${s.step}">
+      <div class="ends"><span>← ${s.left}</span><span>${s.right} →</span></div></div>
+    <div class="val" id="cv_${s.key}"></div>
+  </div>`).join('');
+C_SLIDERS.forEach(s => $('c_' + s.key).addEventListener('input', e => {
+  cVals[s.key] = +e.target.value;
+  if (s.key === 'dist') $('cName').value = $('cName').value.replace(/\d+$/, String(cVals.dist));
+  cSync();
+}));
+function buildDesignButtons() {
+  $('cTypeBtns').innerHTML = '';
+  for (const [k, T] of Object.entries(PATTERN_TYPES)) {
+    const b = document.createElement('button'); b.textContent = T.label;
+    if (k === designType) b.classList.add('primary');
+    b.onclick = () => { designType = k; applyDesignPresets(); };
+    $('cTypeBtns').appendChild(b);
+  }
+  const T = PATTERN_TYPES[designType];
+  $('cTypeNote').textContent = `${T.note} Typical: ${T.distRange[0]}–${T.distRange[1]} ft, ${T.ratioRange[0]}–${T.ratioRange[1]} : 1.`;
+  $('cPresets').innerHTML = '';
+  for (const grp of Object.keys(designPick)) {
+    const first = grp === 'Scoring';
+    const row = document.createElement('div'); row.className = 'presetRow' + (first ? ' first' : '');
+    const n = DESIGN_PRESETS.filter(p => p.group === grp).length;
+    row.style.setProperty('--n', n); if (n > 3) row.classList.add('many');
+    row.innerHTML = `<span class="presetLbl">${first ? 'Scoring' : (grp === 'Ball motion' ? 'Desired ball motion' : grp) + ' (optional)'}</span>`;
+    for (const pr of DESIGN_PRESETS.filter(p => p.group === grp)) {
+      const b = document.createElement('button');
+      b.textContent = pr.name; b.title = pr.why;
+      if (designPick[grp] === pr.id) b.classList.add('primary');
+      b.onclick = () => { designPick[grp] = first || designPick[grp] !== pr.id ? pr.id : null; applyDesignPresets(); };
+      row.appendChild(b);
+    }
+    $('cPresets').appendChild(row);
+  }
+  $('cPresetWhy').textContent = Object.values(designPick).filter(Boolean)
+    .map(id => { const pr = DESIGN_PRESETS.find(p => p.id === id); return `${pr.name}: ${pr.why}`; }).join(' ');
+}
+// Type gives the standard setup; Scoring scales the ratio; Ball motion and Lasting add on top. The sliders then show the result.
+function applyDesignPresets() {
+  const T = PATTERN_TYPES[designType];
+  const v = { dist: T.dist, vol: T.vol, ratio: T.ratio, back: 0, edge: 0, front: 0 };
+  for (const grp of Object.keys(designPick)) {
+    const pr = DESIGN_PRESETS.find(p => p.id === designPick[grp]); if (!pr) continue;
+    if (pr.ratioX) v.ratio *= pr.ratioX;
+    for (const [k, d] of Object.entries(pr.add || {})) v[k] += d;
+  }
+  // More Challenging never moves a pattern out of its type. High Scoring may go past it (the warnings say what to expect).
+  const scoringPick = DESIGN_PRESETS.find(p => p.id === designPick['Scoring']);
+  if (designType === 'house' && scoringPick && scoringPick.free) v.ratio = Math.min(v.ratio, 15);
+  if (scoringPick && scoringPick.ratioX !== 1 && !scoringPick.free) v.ratio = Math.min(T.ratioRange[1], Math.max(T.ratioRange[0], v.ratio));
+  for (const s of C_SLIDERS) {
+    const x = Math.round(v[s.key] / s.step) * s.step;
+    cVals[s.key] = +Math.min(s.max, Math.max(s.min, x)).toFixed(1);
+  }
+  const scoring = DESIGN_PRESETS.find(p => p.id === designPick['Scoring']);
+  $('cName').value = `TEST New ${T.label.split(' ')[0]}${scoring.id === 'standard' ? '' : ' ' + scoring.name} ${cVals.dist}`;
+  buildDesignButtons(); cSync();
+}
+function showCreate(show) {
+  $('createWrap').hidden = !show;
+  $('openCreate').textContent = show ? 'Close new pattern designer' : 'Create a new pattern';
+  $('openCreate').classList.toggle('primary', !show);
+  if (show) { $('createCard').scrollIntoView({ behavior: 'smooth' }); drawDesignPreview(); }
+}
+$('openCreate').onclick = () => {
+  if (!$('createWrap').hidden) { showCreate(false); return; }
+  const canOwn = !!orig && !orig.isNew && orig.stopsInFile && file.lines.length >= 386;
+  $('cOwnWrap').hidden = !canOwn;
+  if (!canOwn) $('cOwn').checked = false; else $('cOwnName').textContent = orig.name.trim();
+  showCreate(true);
+};
+$('backToDesign').onclick = () => showCreate(true);
+$('cClose').onclick = () => showCreate(false);
+$('cBuild').onclick = () => {
+  const name = $('cName').value.trim();
+  if (!name) { $('cMsg').textContent = 'Give the new pattern a name first.'; return; }
+  $('cMsg').textContent = 'Building…';
+  setTimeout(() => {
+    const baseParsed = $('cOwn').checked && orig && !orig.isNew ? { file, pattern: orig } : parseKosi(SAMPLE);
+    const baseFile = { lines: baseParsed.file.lines.slice(), eol: baseParsed.file.eol };
+    const p = createPattern(baseParsed.pattern, designOpts());
+    p.name = name;
+    file = baseFile; orig = p; cur = clone(p); setCompareDefault();
+    for (const g of GOALS) goalVals[g.key] = 0; syncGoalInputs(); $('presetWhy').textContent = ''; document.querySelectorAll('#presets button').forEach(x => x.classList.remove('primary'));
+    const m = metrics(p), errs = validate(p);
+    $('patName').textContent = `${name} (new, not saved yet)`;
+    $('outName').value = name;
+    $('patId').textContent = 'new (-1)';
+    const hit = (a, b, tol) => Math.abs(a - b) <= tol ? '✓' : '≈';
+    $('fileCheck').innerHTML = (errs.length ? `<span class="err">${errs.join(' ')}</span><br>` : '') +
+      `<span class="ok">✓ New pattern built.</span> Total oil ${m.volume.toFixed(2)} mL ${hit(m.volume, cVals.vol, 0.5)} (target ${cVals.vol}), ratio ${m.ratio.toFixed(1)}:1 ${hit(m.ratio, cVals.ratio, Math.max(0.3, cVals.ratio * 0.08))} (target ${cVals.ratio}), distance ${p.patternLength} ft, reverse oil starts at ${p.revStart} ft. ` +
+      `${$('cOwn').checked ? `Cleaning settings copied from ${baseParsed.pattern.name.trim()}` : 'Standard Kegel cleaning settings'}. Set how you'd like it to play below, then download it under the Export section.`;
+    $('loadMsg').textContent = `Built new pattern “${name}”.`;
+    $('convReport').innerHTML = ''; convBase = null;
+    $('changes').innerHTML = 'This is a new pattern. To change it, go back to the designer, or edit the steps directly below.';
+    $('solveMsg').textContent = '';
+    $('cMsg').textContent = '';
+    $('app').hidden = false;
+    showCreate(false);
+    render();
+    fillExact();
+    $('app').scrollIntoView({ behavior: 'smooth' });
+  }, 20);
+};
+applyDesignPresets();
+
+window.addEventListener('resize', () => { if (cur) { drawHeatmaps(); drawCross(); drawLength(); } drawDesignPreview(); });
+$('cOwn').addEventListener('change', drawDesignPreview);
+</script>
+</body>
+</html>
