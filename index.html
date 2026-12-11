@@ -12,7 +12,28 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  header { padding: 28px 32px 18px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .hero { position: relative; color: #fff; background: radial-gradient(1200px 400px at 85% -10%, #3a7fd0 0%, transparent 60%), linear-gradient(135deg, #0d2340 0%, #16406f 55%, #1f5fa8 100%); padding: 34px 32px 0; overflow: hidden; }
+  .heroInner { max-width: 1136px; margin: 0 auto; }
+  .heroKicker { font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; color: #a9c8ef; font-weight: 600; }
+  .hero h1 { font-size: 40px; line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.02em; color: #fff; }
+  .heroSub { font-size: 17px; color: #dbe7f6; margin: 0; max-width: 640px; }
+  .heroChips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 16px 0 22px; }
+  .heroChips li { font-size: 13px; padding: 5px 12px; border-radius: 99px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+  .heroChips li::before { content: '✓ '; color: #8fd3a8; font-weight: 700; }
+  .heroLane { display: block; width: calc(100% + 64px); margin: 0 -32px; height: 90px; filter: drop-shadow(0 -4px 10px rgba(0,0,0,.25)); }
+  .start { max-width: 1200px; margin: 0 auto; padding: 22px 32px 6px; }
+  .startGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .startCard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .startCard.feature { border-color: var(--accent); box-shadow: 0 6px 18px rgba(31,95,168,.15); }
+  .startCard h2 { margin: 6px 0 6px; font-size: 18px; }
+  .startCard p { margin: 0 0 14px; color: var(--muted); font-size: 14px; flex: 1; }
+  .startIcon { font-size: 26px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: var(--accent-soft); }
+  .startCard .drop { display: block; text-align: center; padding: 12px; font-size: 13.5px; }
+  .startCard .drop input { max-width: 100%; margin-top: 6px; }
+  button.big { width: 100%; padding: 11px 14px; font-size: 15px; border-radius: 9px; }
+  @media (max-width: 860px) { .startGrid { gap: 10px; } .startCard { padding: 14px 12px; } .startCard p { font-size: 13px; } }
+  @media (max-width: 640px) { .startGrid { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .hero h1 { font-size: 32px; } .hero { padding: 26px 16px 0; } .heroLane { width: calc(100% + 32px); margin: 0 -16px; height: 64px; } .start { padding: 18px 16px 4px; } }
   h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
   h2 { font-size: 17px; margin: 0 0 12px; }
   h3 { font-size: 14px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
@@ -27,7 +48,7 @@
   button:hover { filter: brightness(0.96); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .wrap { padding: 16px 32px 0; max-width: 1200px; margin: 0 auto; }
-  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } main, header, .wrap { padding-left: 16px; padding-right: 16px; } }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } main, .wrap { padding-left: 16px; padding-right: 16px; } }
   .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
   .metric { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
   .metric .k { font-size: 12px; color: var(--muted); }
@@ -86,16 +107,52 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>Lane Pattern Tuner</h1>
-  <p class="sub">Opens a Kegel KOSI pattern export (.txt), shows where the oil goes, and works out the step-by-step changes
-    so the lane plays the way you want: hook earlier or later, more or less miss room, smoother or sharper backends.</p>
-  <p class="note" style="margin:10px 0 0;color:var(--ink)"><b>Independent tool, not made or supported by Kegel.</b> Always open every pattern in KOSI and check it, then try it on a pair of lanes before using it for league or tournament play. Patterns it creates are named “TEST …” so they never replace your originals.</p>
-  <div class="loadbar">
-    <label class="drop" id="drop">Drop a KOSI pattern .txt here, or <input type="file" id="file" accept=".txt,text/plain"></label>
-    <button id="loadSample">Load the 2022 Starting House Pattern</button>
-    <button id="openCreate">Create a new pattern</button>
+<header class="hero">
+  <div class="heroInner">
+    <div class="heroText">
+      <div class="heroKicker">For Kegel KOSI lane machines</div>
+      <h1>Lane Pattern Tuner</h1>
+      <p class="heroSub">See exactly where the oil goes, fix how a pattern plays, and design new patterns, with live graphs. Free, and it runs right in your browser.</p>
+      <ul class="heroChips"><li>Works with every KOSI machine</li><li>Live oil graphs</li><li>Never overwrites your originals</li></ul>
+    </div>
   </div>
+  <svg class="heroLane" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#ecd4a3"/><stop offset="1" stop-color="#e2c088"/></linearGradient>
+        <linearGradient id="oil" x1="0" x2="1"><stop offset="0" stop-color="#2f7fd8" stop-opacity=".75"/><stop offset=".55" stop-color="#2f7fd8" stop-opacity=".55"/><stop offset="1" stop-color="#2f7fd8" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect x="40" y="10" width="865" height="100" rx="3" fill="url(#wood)"/>
+      <line x1="40" y1="16" x2="905" y2="16" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="22" x2="905" y2="22" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="28" x2="905" y2="28" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="34" x2="905" y2="34" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="40" x2="905" y2="40" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="46" x2="905" y2="46" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="52" x2="905" y2="52" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="58" x2="905" y2="58" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="64" x2="905" y2="64" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="70" x2="905" y2="70" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="76" x2="905" y2="76" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="82" x2="905" y2="82" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="88" x2="905" y2="88" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="94" x2="905" y2="94" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="100" x2="905" y2="100" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="106" x2="905" y2="106" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="112" x2="905" y2="112" stroke="#c9a66c" stroke-width=".6" opacity=".5"/><line x1="40" y1="118" x2="905" y2="118" stroke="#c9a66c" stroke-width=".6" opacity=".5"/>
+      <path d="M40 18 H300 L520 34 L640 46 L700 54 V66 L640 74 L520 86 L300 102 H40 Z" fill="url(#oil)"/>
+      <path d="M40 34 H480 L600 50 V70 L480 86 H40 Z" fill="#1f5fa8" opacity=".35"/>
+      <path d="M262 24 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/><path d="M262 40 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/><path d="M262 52 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/><path d="M262 60 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/><path d="M262 68 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/><path d="M262 80 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/><path d="M262 96 l-12 -5 v10z" fill="#8a6a3a" opacity=".55"/>
+      <line x1="40" y1="10" x2="40" y2="110" stroke="#a83232" stroke-width="3"/>
+      <rect x="905" y="10" width="90" height="100" fill="#f3ead8"/>
+      <circle cx="930" cy="60" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="946" cy="50" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="946" cy="70" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="962" cy="40" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="962" cy="60" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="962" cy="80" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="978" cy="30" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="978" cy="50" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="978" cy="70" r="5.5" fill="#fff" stroke="#c9c2b2"/><circle cx="978" cy="90" r="5.5" fill="#fff" stroke="#c9c2b2"/>
+    </svg>
+</header>
+<section class="start">
+  <div class="startGrid">
+    <div class="startCard">
+      <div class="startIcon">📂</div>
+      <h2>Fix a pattern</h2>
+      <p>Open a KOSI pattern (.txt) from your machine or the <a href="https://patternlibrary.kegel.net" target="_blank" rel="noopener">Kegel Pattern Library</a>, then tell the tuner what bowlers are saying.</p>
+      <label class="drop" id="drop"><span>Drop a .txt here or</span> <input type="file" id="file" accept=".txt,text/plain"></label>
+    </div>
+    <div class="startCard feature">
+      <div class="startIcon">✏️</div>
+      <h2>Create a new pattern</h2>
+      <p>Pick house, challenge or sport, choose how it should score, fine-tune it and watch the preview change as you go.</p>
+      <button class="primary big" id="openCreate">Create a new pattern</button>
+    </div>
+    <div class="startCard">
+      <div class="startIcon">🎳</div>
+      <h2>Try an example</h2>
+      <p>Not sure where to start? Load Kegel's 2022 Starting House Pattern and look around.</p>
+      <button class="big" id="loadSample">Load the 2022 Starting House Pattern</button>
+    </div>
+  </div>
+  <p id="loadMsg" class="muted" style="margin:10px 0 0"></p>
   <div class="machineBox">
     <b>Your lane machine</b>
     <div class="row" style="gap:8px 18px;margin-top:6px">
@@ -110,9 +167,8 @@
     </details>
     <details id="machineMore" style="margin-top:4px;font-size:13.5px" class="muted"><summary>Machine details</summary><span id="machineInfo"></span></details>
   </div>
-  <p class="muted" style="margin:10px 0 0;font-size:13.5px">Patterns from the <a href="https://patternlibrary.kegel.net" target="_blank" rel="noopener">Kegel Pattern Library</a> work too: open a pattern, click <b>Download KOSI file</b>, and drop that .txt here.</p>
-  <p id="loadMsg" class="muted" style="margin:10px 0 0"></p>
-</header>
+  <p class="note" style="margin:14px 0 0;color:var(--ink)"><b>Independent tool, not made or supported by Kegel.</b> Always open every pattern in KOSI and check it, then try it on a pair of lanes before using it for league or tournament play. Patterns it creates are named “TEST …” so they never replace your originals. Library patterns: open one, click <b>Download KOSI file</b>, and drop that .txt in <b>Fix a pattern</b>.</p>
+</section>
 
 <div class="wrap" id="createWrap" hidden><section class="card" id="createCard" style="margin:0">
   <h2>Create a new pattern</h2>
