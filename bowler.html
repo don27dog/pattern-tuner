@@ -109,8 +109,9 @@
     <div class="startCard feature">
       <div class="startIcon">📷</div>
       <h2>Scan a pattern sheet</h2>
-      <p>Take a photo of the printed sheet, or pick a screenshot. The app reads the length, oil and ratio. Needs internet the first time.</p>
-      <label class="btn primary big">Scan or pick a photo<input type="file" id="photo" accept="image/*"></label>
+      <p>Take a photo of the printed sheet (hold it flat, fill the screen, good light), or pick one you already have. The app reads the length, oil and ratio. Needs internet the first time.</p>
+      <label class="btn primary big">📷 Take a photo<input type="file" id="camera" accept="image/*" capture="environment"></label>
+      <label class="btn big" style="margin-top:8px">Pick a photo or screenshot<input type="file" id="photo" accept="image/*"></label>
     </div>
     <div class="startCard">
       <div class="startIcon">⌨️</div>
@@ -362,7 +363,7 @@ async function scanImage(blob) {
   update();
 }
 let lastScanText = '';
-$('photo').addEventListener('change', e => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
+for (const id of ['camera', 'photo']) $(id).addEventListener('change', e => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
 
 // ---------------------------------------------------------------------------
 // The read: pattern numbers + bowler → break point, starting line, tips
