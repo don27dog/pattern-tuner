@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern Reader for Bowlers</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d2330; --muted: #5d6677; --line: #e2e0d8;
+    --accent: #1f5fa8; --accent-soft: #e6eef8; --warn-bg: #fff6e0; --warn: #8a5a00;
+    --good: #1e7a46; --bad: #a83232; --ball: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  .hero { position: relative; color: #fff; background: radial-gradient(1200px 400px at 85% -10%, #e0703a 0%, transparent 55%), linear-gradient(135deg, #2a1240 0%, #5a1f5f 50%, #a8326a 100%); padding: 30px 32px 0; overflow: hidden; }
+  .heroInner { max-width: 1136px; margin: 0 auto; }
+  .heroKicker { font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase; color: #f3c3d8; font-weight: 600; }
+  .hero h1 { font-size: 38px; line-height: 1.1; margin: 6px 0 10px; letter-spacing: -0.02em; }
+  .heroSub { font-size: 17px; color: #f6e3ec; margin: 0; max-width: 660px; }
+  .heroChips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 16px 0 22px; }
+  .heroChips li { font-size: 13px; padding: 5px 12px; border-radius: 99px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); }
+  .heroChips li::before { content: '✓ '; color: #ffd28a; font-weight: 700; }
+  .heroLane { display: block; width: calc(100% + 64px); margin: 0 -32px; height: 84px; filter: drop-shadow(0 -4px 10px rgba(0,0,0,.25)); }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 32px 0; }
+  .startGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .startCard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .startCard.feature { border-color: #a8326a; box-shadow: 0 6px 18px rgba(168,50,106,.16); }
+  .startCard h2 { margin: 6px 0; font-size: 18px; }
+  .startCard p { margin: 0 0 14px; color: var(--muted); font-size: 14px; flex: 1; }
+  .startIcon { font-size: 26px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 10px; background: #f8e8ef; }
+  button, .btn { font: inherit; border: 1px solid #c9c5b8; background: #fff; color: var(--ink); padding: 7px 14px; border-radius: 7px; cursor: pointer; text-align: center; }
+  button.primary, .btn.primary { background: #a8326a; border-color: #a8326a; color: #fff; font-weight: 600; }
+  button:hover, .btn:hover { filter: brightness(0.96); }
+  .big { display: block; width: 100%; padding: 11px 14px; font-size: 15px; border-radius: 9px; }
+  .btn input[type=file] { display: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+  h2 { font-size: 18px; margin: 0 0 12px; }
+  h3 { font-size: 13.5px; margin: 16px 0 6px; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .you { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; margin-top: 16px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .you b { margin-right: 4px; }
+  .seg { display: inline-flex; border: 1px solid #c9c5b8; border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 12px; border-right: 1px solid #c9c5b8; }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: #a8326a; color: #fff; font-weight: 600; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 14px; }
+  .fields label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .fields input { font: inherit; font-size: 16px; padding: 7px 9px; border: 1px solid #c9c5b8; border-radius: 7px; margin-top: 3px; color: var(--ink); width: 100%; }
+  .fields .wide { grid-column: 1 / -1; }
+  .msg { padding: 9px 12px; border-radius: 8px; margin: 10px 0 0; font-size: 14px; }
+  .msg.info { background: var(--accent-soft); }
+  .msg.warn { background: var(--warn-bg); color: var(--warn); }
+  .msg.bad { background: #fbe9e9; color: var(--bad); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; width: 0; background: #a8326a; transition: width .2s; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+  .chip { padding: 5px 12px; border-radius: 99px; font-size: 13.5px; font-weight: 600; background: var(--accent-soft); color: #173f73; }
+  .chip.sport { background: #fbe4e4; color: #8a2020; }
+  .chip.challenge { background: #fff0d6; color: #7a4d00; }
+  .chip.house { background: #e2f3e8; color: #1e6a3e; }
+  .lineGrid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .num { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; }
+  .num .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .num .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .num .d { font-size: 12.5px; color: var(--muted); }
+  .num.bp { grid-column: 1 / -1; border-color: #a8326a; background: #fdf3f7; }
+  .num.bp .v { color: #a8326a; font-size: 26px; }
+  canvas { width: 100%; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; }
+  ul.play { margin: 0; padding-left: 20px; }
+  ul.play li { margin: 5px 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid2 > div { min-width: 0; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+  footer { max-width: 1200px; margin: 10px auto 40px; padding: 0 32px; font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 900px) { .lineGrid, .grid2 { grid-template-columns: 1fr; } .wrap, footer { padding-left: 16px; padding-right: 16px; } .hero { padding: 24px 16px 0; } .hero h1 { font-size: 30px; } .heroLane { width: calc(100% + 32px); margin: 0 -16px; height: 60px; } }
+  @media (max-width: 640px) { .startGrid { grid-template-columns: 1fr; gap: 10px; } .card { padding: 14px 14px; } .you { gap: 8px 14px; } .startCard p { font-size: 13px; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="heroInner">
+    <div class="heroKicker">For bowlers</div>
+    <h1>Know the pattern before you bowl</h1>
+    <p class="heroSub">Scan or type in the oil pattern sheet. You'll get how the lanes should play, a starting line, and where to aim your break point.</p>
+    <ul class="heroChips"><li>Scan the sheet with your camera</li><li>Break point & starting line</li><li>Ball and adjustment tips</li></ul>
+  </div>
+  <svg class="heroLane" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c98f"/><stop offset="1" stop-color="#d3a866"/></linearGradient>
+      <linearGradient id="oil" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6fb0ff" stop-opacity=".55"/><stop offset=".62" stop-color="#6fb0ff" stop-opacity=".35"/><stop offset=".7" stop-color="#6fb0ff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect x="0" y="10" width="1200" height="80" fill="url(#wood)"/>
+    <path d="M0 50 H700" stroke="url(#oil)" stroke-width="44"/>
+    <g stroke="#b98a4b" stroke-opacity=".35"><path d="M0 22H1200M0 34H1200M0 46H1200M0 58H1200M0 70H1200M0 82H1200"/></g>
+    <path d="M40 72 L520 56 Q 860 46 1120 30" fill="none" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5"/>
+    <circle cx="840" cy="47" r="6" fill="#c0392b"/>
+    <g fill="#fff"><circle cx="1140" cy="30" r="5"/><circle cx="1156" cy="22" r="5"/><circle cx="1156" cy="38" r="5"/><circle cx="1172" cy="14" r="5"/><circle cx="1172" cy="30" r="5"/><circle cx="1172" cy="46" r="5"/></g>
+  </svg>
+</header>
+
+<div class="wrap">
+  <div class="startGrid">
+    <div class="startCard feature">
+      <div class="startIcon">📷</div>
+      <h2>Scan a pattern sheet</h2>
+      <p>Take a photo of the printed sheet, or pick a screenshot. The app reads the length, oil and ratio. Needs internet the first time.</p>
+      <label class="btn primary big">Scan or pick a photo<input type="file" id="photo" accept="image/*"></label>
+    </div>
+    <div class="startCard">
+      <div class="startIcon">⌨️</div>
+      <h2>Type the numbers</h2>
+      <p>Just need the length. Volume and ratio make the advice better. They're at the top of every pattern sheet.</p>
+      <button class="big" id="typeBtn">Type them in</button>
+      <button class="big" id="sampleBtn" style="margin-top:8px">Try an example</button>
+    </div>
+  </div>
+
+  <div class="you" id="you">
+    <span><b>About you:</b></span>
+    <span>Hand <span class="seg" data-k="hand"><button data-v="R">Right</button><button data-v="L">Left</button></span></span>
+    <span>Hook <span class="seg" data-k="style"><button data-v="straight">Straighter</button><button data-v="mid">Medium</button><button data-v="big">Big hook</button></span></span>
+    <span>Speed <span class="seg" data-k="speed"><button data-v="slow">Slower</button><button data-v="avg">Average</button><button data-v="fast">Faster</button></span></span>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="card" id="numsCard" hidden>
+    <h2>Pattern numbers</h2>
+    <div id="scanBox" hidden>
+      <div class="msg info" id="scanMsg">Reading the photo…</div>
+      <div class="bar"><div id="scanBar"></div></div>
+    </div>
+    <div class="fields" style="margin-top:12px">
+      <label class="wide">Pattern name (optional)<input id="fName" type="text" placeholder="e.g. Tuesday league house shot"></label>
+      <label>Length (ft) *<input id="fLen" type="number" inputmode="decimal" step="any" min="25" max="60" placeholder="41"></label>
+      <label>Total oil (mL)<input id="fVol" type="number" inputmode="decimal" step="any" placeholder="24"></label>
+      <label>Ratio (__ : 1)<input id="fRatio" type="number" inputmode="decimal" step="any" placeholder="10"></label>
+      <label>Forward oil (mL)<input id="fFwd" type="number" inputmode="decimal" step="any" placeholder="optional"></label>
+      <label>Reverse oil (mL)<input id="fRev" type="number" inputmode="decimal" step="any" placeholder="optional"></label>
+    </div>
+    <div id="numsMsg"></div>
+  </section>
+
+  <div id="results" hidden>
+    <section class="card">
+      <h2 id="resTitle">Your starting line</h2>
+      <div class="chips" id="chips"></div>
+      <div class="lineGrid">
+        <div>
+          <canvas id="laneCv" height="230"></canvas>
+          <div class="legend">
+            <span><i style="background:#2f6fbf"></i>Oil (darker = more)</span>
+            <span><i style="background:var(--ball)"></i>Ball path</span>
+            <span><i style="background:#fff;border:2px solid #a8326a"></i>Break point</span>
+            <span id="oilSrc"></span>
+          </div>
+        </div>
+        <div class="nums" id="nums"></div>
+      </div>
+      <p class="small muted" id="sideNote" style="margin:12px 0 0"></p>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>How it will play</h2>
+        <ul class="play" id="play"></ul>
+      </section>
+      <section class="card">
+        <h2>Ball choice</h2>
+        <ul class="play" id="balls"></ul>
+        <h3>Adjusting as you bowl</h3>
+        <ul class="play" id="moves"></ul>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Oil across the lane</h2>
+      <p class="small muted" style="margin:-6px 0 8px" id="crossNote"></p>
+      <canvas id="crossCv" height="170"></canvas>
+      <details>
+        <summary>How the break point is worked out</summary>
+        <p class="small">It starts from the <b>rule of 31</b>: pattern length minus 31 gives a typical break point board (41 ft → board 10). Coaches note the rule is only a rough guide and is least reliable on sport patterns, so the app corrects it: on short patterns it plays a board inside the result, on long patterns a board outside it, and on short sport patterns it keeps the break point outside the 5 board and plays a straighter line. It then moves deeper for bigger hooks and faster speed, a little deeper on heavy oil, and closer to the edge for straighter players and slower speed. The ball keeps sliding for a few feet after the oil ends, so the break point is placed about 3 ft past the end of the oil on your line.</p>
+        <p class="small">Your starting line runs straight from where the ball lands, over the arrows, to the break point. Treat it as a first shot: watch the ball and move with the tips above.</p>
+      </details>
+    </section>
+  </div>
+</div>
+
+<footer>
+  Pattern Reader is an independent tool and isn't made by or connected with any lane machine maker or bowling organization. Advice is a starting point, worked out from the pattern's numbers; lanes, balls and bowlers all differ. Your photos stay on your device: the reading happens in your browser.
+</footer>
+
+<script>
+const BOARDS = 39;
+const boardLabel = n => n <= 20 ? `${n}L` : `${40 - n}R`;
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  // Keep the designed height: cv.height below is in device pixels, so reading it back on the next redraw would
+  // multiply the chart by the screen's pixel ratio every time (tablets and phones have ratios of 2-3).
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute('height');
+  const w = cv.clientWidth, h = +cv.dataset.h;
+  cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+const LANE_FT = 60, DX = 0.25;
+function axes(ctx, L, T, pw, ph, xTicks, yMax, yFmt) {
+  ctx.strokeStyle = '#e2e0d8'; ctx.fillStyle = '#5d6677'; ctx.font = '11px system-ui';
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph - i / 4 * ph;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(yFmt(yMax * i / 4), L - 5, y + 4);
+  }
+  ctx.textAlign = 'center';
+  for (const [x, lbl] of xTicks) ctx.fillText(lbl, x, T + ph + 15);
+}
+function describeBasics(d, r, vol) {
+  const out = [];
+  const len = d <= 37 ? 'short' : d <= 42 ? 'medium' : 'long';
+  out.push({
+    short: `Short (${d} ft): the ball finds friction early and hooks sooner, so most bowlers play farther outside with more angle; strong balls can over-hook.`,
+    medium: `Medium length (${d} ft): an all-round length that suits most styles, with play around the 2nd arrow (10 board) for typical league bowlers.`,
+    long: `Long (${d} ft): the ball skids farther before it hooks, so bowlers play straighter or move deeper inside, and stronger, rougher balls help.`,
+  }[len]);
+  out.push(!Number.isFinite(r) || r >= 10 ? `Very forgiving (${Number.isFinite(r) ? r.toFixed(1) : 'no outside oil'} : 1): misses outside hook back, misses inside hold, so scores run high.`
+    : r >= 6 ? `Forgiving house shape (${r.toFixed(1)} : 1): there's miss room on both sides of the target.`
+    : r > 3 ? `Moderate miss room (${r.toFixed(1)} : 1): a challenge-style shot where accuracy matters more.`
+    : `Sport-flat (${r.toFixed(1)} : 1): very little miss room, so misses don't come back; it rewards accuracy and spare shooting.`);
+  out.push(vol < 18 ? `Light oil (${vol.toFixed(1)} mL): more hook overall and it breaks down quickly, which suits plastic and urethane balls and open play.`
+    : vol > 27 ? `Heavy oil (${vol.toFixed(1)} mL): less hook and it lasts longer through a block, but there's more carrydown risk late.`
+    : `Normal oil volume (${vol.toFixed(1)} mL).`);
+  return out;
+}
+
+const MACHINE_HAS_DB = true;   // bowlers see the pattern as designed
+const usesDB = p => MACHINE_HAS_DB && p.dropBrush !== null;
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------------------
+// Bowler settings (kept in this browser)
+// ---------------------------------------------------------------------------
+const you = { hand: 'R', style: 'mid', speed: 'avg' };
+try { Object.assign(you, JSON.parse(localStorage.getItem('reader.you') || '{}')); } catch {}
+function syncYou() {
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', you[seg.dataset.k] === b.dataset.v)));
+}
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  you[seg.dataset.k] = b.dataset.v; syncYou();
+  try { localStorage.setItem('reader.you', JSON.stringify(you)); } catch {}
+  update();
+}));
+syncYou();
+
+// ---------------------------------------------------------------------------
+// Pattern input: typed numbers or a scanned sheet
+// ---------------------------------------------------------------------------
+const num = id => { const v = parseFloat(String($(id).value).replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
+function showNums(msgHtml, cls) {
+  $('numsCard').hidden = false;
+  $('numsMsg').innerHTML = msgHtml ? `<div class="msg ${cls || 'info'}">${msgHtml}</div>` : '';
+}
+function setFields(v) {
+  for (const [k, id] of [['name', 'fName'], ['len', 'fLen'], ['vol', 'fVol'], ['ratio', 'fRatio'], ['fwd', 'fFwd'], ['rev', 'fRev']])
+    $(id).value = v[k] === undefined || v[k] === null || (typeof v[k] === 'number' && !Number.isFinite(v[k])) ? '' : (typeof v[k] === 'number' ? +v[k].toFixed(2) : v[k]);
+}
+['fName', 'fLen', 'fVol', 'fRatio', 'fFwd', 'fRev'].forEach(id => $(id).addEventListener('input', () => {
+  update();
+}));
+$('typeBtn').addEventListener('click', () => {
+  showNums(''); $('scanBox').hidden = true;
+  $('numsCard').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('fLen').focus(), 350);
+  update();
+});
+
+$('sampleBtn').addEventListener('click', () => {
+  setFields({ name: 'Example house shot', len: 41, vol: 24, ratio: 10, fwd: 15.5, rev: 8.5 });
+  $('scanBox').hidden = true;
+  showNums('Example numbers from a typical league house shot. Type over them with your own sheet.', 'info');
+  update(); $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+// ----- Scanning (OCR in the browser with Tesseract.js, loaded only when needed) -----
+let tessLoading = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (tessLoading) return tessLoading;
+  tessLoading = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = ok; s.onerror = () => { tessLoading = null; fail(new Error('Couldn\'t load the reader. Check your internet connection.')); };
+    document.head.appendChild(s);
+  });
+  return tessLoading;
+}
+// Shrink big phone photos and turn them grey: faster, and the reader copes better.
+function prepImage(blob) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const sc = Math.min(1, 2200 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.3)'; x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src); ok(c);
+    };
+    img.onerror = () => fail(new Error('That file isn\'t a picture the browser can open.'));
+    img.src = URL.createObjectURL(blob);
+  });
+}
+// Pull the numbers off the text of a pattern sheet. Many sheets say DISTANCE / VOLUME / RATIO / FORWARD / REVERSE;
+// tournament sheets often say Length and Total Oil. OCR can drop decimal points, so values are range-checked.
+function parseSheetText(raw) {
+  const t = raw.toUpperCase().replace(/[‘’`´]/g, "'").replace(/(\d),(\d)/g, '$1.$2');
+  const grab = (re, lo, hi, fix) => {
+    for (const m of t.matchAll(re)) {
+      let v = parseFloat(m[1]); if (!Number.isFinite(v)) continue;
+      if (fix) v = fix(v);
+      if (v >= lo && v <= hi) return v;
+    }
+    return NaN;
+  };
+  const noDot = (lo, hi) => v => { for (let d = 1; v > hi && d < 4; d++) v = v / 10; return v; };   // "2435" → 24.35
+  const out = {
+    len: grab(/(?:DISTANCE|LENGTH)[^0-9\n]{0,18}(\d{2}(?:\.\d+)?)/g, 25, 60),
+    vol: grab(/(?:TOTAL\s*)?(?:VOLUME|OIL\s*TOTAL|TOTAL\s*OIL)[^0-9\n]{0,18}(\d{1,5}(?:\.\d+)?)/g, 5, 60, noDot(5, 60)),
+    ratio: grab(/RATIO[^0-9\n]{0,18}(\d{1,4}(?:\.\d+)?)/g, 1, 40, noDot(1, 40)),
+    fwd: grab(/FORWARD(?!\s*LOADS)[^0-9\n]{0,18}(\d{1,5}(?:\.\d+)?)/g, 1, 50, noDot(1, 50)),
+    rev: grab(/REVERSE(?!\s*LOADS)[^0-9\n]{0,18}(\d{1,5}(?:\.\d+)?)/g, 0, 50, noDot(0, 50)),
+  };
+  if (!Number.isFinite(out.vol) && Number.isFinite(out.fwd) && Number.isFinite(out.rev)) out.vol = out.fwd + out.rev;
+  return out;
+}
+async function scanImage(blob) {
+  $('numsCard').hidden = false; $('scanBox').hidden = false; $('numsMsg').innerHTML = '';
+  const say = (txt, cls) => { $('scanMsg').className = 'msg ' + (cls || 'info'); $('scanMsg').textContent = txt; };
+  const bar = f => $('scanBar').style.width = Math.round(f * 100) + '%';
+  $('numsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try {
+    say('Getting the photo ready…'); bar(0.05);
+    const canvas = await prepImage(blob);
+    say('Loading the reader (first time only, about 5 MB)…'); bar(0.1);
+    await loadTesseract();
+    say('Reading the sheet…');
+    const res = await Tesseract.recognize(canvas, 'eng', { logger: m => { if (m.status === 'recognizing text') bar(0.2 + 0.8 * m.progress); } });
+    bar(1);
+    const v = parseSheetText(res.data.text);
+    const found = ['len', 'vol', 'ratio'].filter(k => Number.isFinite(v[k]));
+    setFields({ name: $('fName').value, ...v });
+    if (!Number.isFinite(v.len)) say('Couldn\'t find the pattern length in the photo. Type it in below (it\'s the DISTANCE or LENGTH at the top of the sheet), or try a sharper, straighter photo.', 'warn');
+    else say(`Found ${found.length} of 3 key numbers. Check them against your sheet and fix any that are wrong.`, found.length === 3 ? 'info' : 'warn');
+    lastScanText = res.data.text;
+  } catch (err) {
+    say(`${err.message} You can type the numbers in below instead.`, 'bad'); bar(0);
+  }
+  update();
+}
+let lastScanText = '';
+$('photo').addEventListener('change', e => { const f = e.target.files[0]; if (f) scanImage(f); e.target.value = ''; });
+
+// ---------------------------------------------------------------------------
+// The read: pattern numbers + bowler → break point, starting line, tips
+// ---------------------------------------------------------------------------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function currentPattern() {
+  const len = num('fLen');
+  if (!Number.isFinite(len) || len < 25 || len > 60) return null;
+  let vol = num('fVol'); const fwd = num('fFwd'), rev = num('fRev');
+  if (!Number.isFinite(vol) && Number.isFinite(fwd) && Number.isFinite(rev)) vol = fwd + rev;
+  return { len, vol, ratio: num('fRatio'), fwd, rev, name: $('fName').value.trim() };
+}
+function typeOf(ratio) {
+  if (!Number.isFinite(ratio)) return null;
+  return ratio <= 3.0 ? 'sport' : ratio < 7 ? 'challenge' : 'house';
+}
+const laneRow = b => you.hand === 'R' ? 40 - b : b;   // bowler's board (from their gutter) → row in the picture (1 = left gutter)
+
+function readPattern(pt) {
+  const t = typeOf(pt.ratio);
+  let bp = pt.len - 31;
+  bp += { straight: -1, mid: 0, big: 2 }[you.style] + { slow: -1, avg: 0, fast: 1 }[you.speed];
+  if (pt.vol > 27) bp += 1; else if (pt.vol < 18) bp -= 1;
+  // Rule of 31 limits (coaching sources): on short patterns the subtraction comes out too close to the gutter, so
+  // play a little inside it; on long patterns it comes out too deep, so play a little outside it. On short sport
+  // patterns (37 ft or less, flat) the break point is almost always outside the 5 board.
+  if (pt.len <= 35) bp += 1; else if (pt.len >= 45) bp -= 1;
+  const sportish = Number.isFinite(pt.ratio) && pt.ratio <= 4;
+  if (sportish && pt.len <= 37) bp = Math.min(bp, 5);
+  bp = clamp(Math.round(bp), 2, 20);
+  const bpFt = clamp(pt.len + 3, 34, 52);
+  const miss = !Number.isFinite(pt.ratio) ? 2 : pt.ratio >= 10 ? 3 : pt.ratio >= 6 ? 2 : pt.ratio > 3 ? 1.5 : 1;
+  let angle = { straight: 5, mid: 8, big: 12 }[you.style] + (pt.len - 40) * 0.6;
+  if (sportish && pt.len <= 37) angle -= you.style === 'big' ? 4 : 2;   // play straighter on short sport patterns
+  angle = clamp(Math.round(angle), 3, 18);
+  const lay = clamp(bp + angle, 4, 36);
+  const target = Math.round(lay + (bp - lay) * 15 / bpFt);
+  const feet = clamp(lay + 5, 5, 39);
+  return { t, bp, bpFt, miss, lay, target, feet };
+}
+const arrowName = b => {
+  const a = b / 5;
+  const ord = n => ['', '1st', '2nd', '3rd', '4th'][n] || `${n}th`;
+  if (Math.abs(a - Math.round(a)) < 0.21) return `${ord(Math.round(a))} arrow`;
+  return `between the ${ord(Math.floor(a))} and ${ord(Math.ceil(a))} arrows`;
+};
+
+function render(pt, r) {
+  const side = you.hand === 'R' ? 'right' : 'left';
+  $('resTitle').textContent = pt.name ? `Your starting line on ${pt.name}` : 'Your starting line';
+  const chips = [];
+  if (r.t) chips.push(`<span class="chip ${r.t}">${{ house: 'House / league shot', challenge: 'Challenge pattern', sport: 'Sport pattern' }[r.t]}</span>`);
+  chips.push(`<span class="chip">${pt.len <= 37 ? 'Short' : pt.len <= 42 ? 'Medium' : 'Long'} · ${fmtNum(pt.len)} ft</span>`);
+  if (Number.isFinite(pt.vol)) chips.push(`<span class="chip">${fmtNum(pt.vol)} mL oil</span>`);
+  if (Number.isFinite(pt.ratio)) chips.push(`<span class="chip">${fmtNum(pt.ratio)} : 1 ratio</span>`);
+  $('chips').innerHTML = chips.join('');
+
+  $('nums').innerHTML = `
+    <div class="num bp"><div class="k">Break point</div><div class="v">Board ${r.bp}</div>
+      <div class="d">about ${Math.round(r.bpFt)} ft down the lane · miss room about ±${r.miss} board${r.miss === 1 ? '' : 's'}</div></div>
+    <div class="num"><div class="k">Aim at the arrows</div><div class="v">Board ${r.target}</div><div class="d">${arrowName(r.target)}</div></div>
+    <div class="num"><div class="k">Ball lands on</div><div class="v">Board ${r.lay}</div><div class="d">at the foul line</div></div>
+    <div class="num"><div class="k">Slide foot</div><div class="v">Board ${r.feet}</div><div class="d">at the foul line; walk straight</div></div>
+    <div class="num"><div class="k">Pocket</div><div class="v">17½</div><div class="d">the ${side === 'right' ? '1-3' : '1-2'} pocket</div></div>`;
+  $('sideNote').textContent = `Boards are counted from the ${side} gutter (board 1) because you're ${side}-handed. The arrows sit on boards 5, 10, 15, 20, 25, 30 and 35, about 15 ft past the foul line.`;
+
+  // How it plays
+  const play = Number.isFinite(pt.vol) && Number.isFinite(pt.ratio) ? describeBasics(fmtNum(pt.len), pt.ratio, pt.vol)
+    : [describeBasics(fmtNum(pt.len), 10, 24)[0]];
+  if (r.t === 'sport' && pt.len <= 37) play[0] = `Short (${fmtNum(pt.len)} ft): the ball finds friction early and hooks sooner. On a flat sport pattern that means playing straighter up the outside, not more angle.`;
+  if (!Number.isFinite(pt.ratio)) play.push('Add the ratio from the sheet to see how much miss room there is.');
+  if (!Number.isFinite(pt.vol)) play.push('Add the total oil (volume) from the sheet to see how much the ball will hook overall.');
+  if (Number.isFinite(pt.fwd) && Number.isFinite(pt.rev) && pt.fwd + pt.rev > 0) {
+    const fr = pt.fwd / (pt.fwd + pt.rev);
+    play.push(fr >= 0.65 ? `Most of the oil goes on going down the lane (${Math.round(fr * 100)}% forward), so it's heavier toward the back of the pattern: expect a later, cleaner hook.`
+      : fr <= 0.45 ? `Most of the oil goes on coming back (${Math.round((1 - fr) * 100)}% reverse), so the front of the lane is heavier: the ball skids early and the heads hold up.`
+      : 'Oil split fairly evenly between the forward and reverse passes.');
+  }
+  if (r.t === 'sport') play.push('Sport patterns punish misses: a miss right of your target misses the pocket right, and a miss left misses left, because the oil doesn\'t steer the ball back. Aim to hit your break point within about a board.');
+  if (r.t === 'sport' && pt.len <= 37) play.push('Short sport pattern: the break point is almost always outside the 5 board, with lots of dry lane behind the oil. Play straighter up the outside; big hookers have to move much farther right' + (you.hand === 'L' ? ' (left for you)' : '') + ' or use a weaker ball.');
+  if (r.t === 'sport') play.push('On flat patterns the lane surface itself (its tilt and dips) matters more, so watch the first few shots closely and be ready to move.');
+  $('play').innerHTML = play.map(s => `<li>${s}</li>`).join('');
+
+  // Ball choice
+  const balls = [];
+  const heavy = pt.vol > 27, light = pt.vol < 18;
+  if (pt.len >= 44 || heavy) balls.push('Start with a strong ball: a solid reactive (dull, sanded) cover grips through the oil and still hooks at the end.');
+  else if (pt.len <= 37 || light) balls.push('Start with a weaker or smoother ball: a pearl, polished reactive or urethane, so it doesn\'t hook too early on the dry front.');
+  else balls.push('Start with your benchmark ball: a medium-strength reactive that you know well.');
+  if (r.t === 'sport') balls.push('Choose control over hook: a ball that reads the lane early and arcs smoothly forgives more than one that snaps.');
+  else if (r.t === 'house') balls.push('House shots let a big-hooking ball swing out and come back, so you can play more angle than on a sport pattern.');
+  if (pt.len <= 37) balls.push('On short patterns a urethane ball or a spare ball played straight up the outside is often the easiest line.');
+  balls.push('As the lanes break down, switch to a stronger cover to keep the ball from skidding (if you move in) or a weaker one if it starts hooking early.');
+  $('balls').innerHTML = balls.map(s => `<li>${s}</li>`).join('');
+
+  const L = side === 'right' ? 'left' : 'right', R = side;
+  $('moves').innerHTML = [
+    `<b>Ball hooks too early (high hit or crosses over):</b> move your feet 2 boards ${L} and your target 1 board ${L}.`,
+    `<b>Ball doesn't hook enough (light hit, misses ${side === 'right' ? 'right' : 'left'}):</b> move your feet 2 boards ${R} and your target 1 board ${R}.`,
+    'Make small moves (2 and 1) and throw two good shots before moving again.',
+    `As the oil gets pushed down the lane and the track dries out, you'll usually move ${L}, deeper inside.`,
+  ].map(s => `<li>${s}</li>`).join('');
+}
+const fmtNum = x => Number.isInteger(x) ? String(x) : (+x.toFixed(2)).toString();
+
+// ---------------------------------------------------------------------------
+// Pictures
+// ---------------------------------------------------------------------------
+// Oil grid from typed numbers: a stand-in pattern with the right length and ratio (estimated, not exact).
+function estimatedGrid(pt) {
+  const n = LANE_FT / DX, g = [], ratio = Number.isFinite(pt.ratio) ? Math.max(1, pt.ratio) : 8;
+  const o = 1 / ratio;
+  for (let b = 1; b <= BOARDS; b++) {
+    const x = Math.abs(b - 20);
+    let w = x <= 5 ? 1 : x >= 15 ? o : o + (1 - o) * 0.5 * (1 + Math.cos(Math.PI * (x - 5) / 10));
+    if (b <= 2 || b >= 38) w *= 0.6;
+    g[b] = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const f = i * DX, end = pt.len * (0.9 + 0.1 * w);   // the outside ends a little shorter
+      g[b][i] = f > end ? 0 : f > end - 6 ? w * (end - f) / 6 : w;
+    }
+  }
+  return g;
+}
+function drawLane(pt, r) {
+  const cv = $('laneCv');
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 30, Rm = 26, T = 10, B = 22, pw = w - L - Rm, ph = h - T - B;
+  const SPAN = 63.5;   // draw past 60 ft so the pin deck fits
+  const n = LANE_FT / DX, cw = pw * DX / SPAN, bh = ph / BOARDS;
+  const xf = f => L + f / SPAN * pw;
+  const g = estimatedGrid(pt);
+  let max = 0; for (let b = 1; b <= BOARDS; b++) for (const v of g[b]) max = Math.max(max, v);
+  // wood
+  ctx.fillStyle = '#e6c58c'; ctx.fillRect(L, T, pw, ph);
+  ctx.fillStyle = '#efe7d6'; ctx.fillRect(xf(59.5), T, pw - (xf(59.5) - L), ph);   // pin deck
+  ctx.strokeStyle = 'rgba(150,105,50,.18)';
+  for (let b = 1; b < BOARDS; b++) { ctx.beginPath(); ctx.moveTo(L, T + b * bh); ctx.lineTo(L + pw, T + b * bh); ctx.stroke(); }
+  // oil
+  for (let b = 1; b <= BOARDS; b++) for (let x = 0; x < n; x++) {
+    const v = max ? g[b][x] / max : 0; if (v < 0.02) continue;
+    ctx.fillStyle = `rgba(30,95,190,${(0.12 + 0.62 * v).toFixed(3)})`;
+    ctx.fillRect(L + x * cw, T + (b - 1) * bh, cw + 0.6, bh + 0.6);
+  }
+  // gutters and frame
+  ctx.fillStyle = '#9aa1ab'; ctx.fillRect(L, T - 6, pw, 5); ctx.fillRect(L, T + ph + 1, pw, 5);
+  ctx.strokeStyle = '#8a6a3a'; ctx.strokeRect(L, T, pw, ph);
+  ctx.strokeStyle = '#a83232'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + ph); ctx.stroke(); ctx.lineWidth = 1;
+  // y for the bowler's board (1 = their gutter): right-handers' gutter is at the bottom (row 39), left-handers' at the top
+  const yb = b => T + (laneRow(b) - 0.5) * bh;
+  // arrows at 15 ft
+  ctx.fillStyle = 'rgba(60,40,20,.55)';
+  for (const b of [5, 10, 15, 20, 25, 30, 35]) {
+    const x = xf(15), y = yb(b);
+    ctx.beginPath(); ctx.moveTo(x + 7, y); ctx.lineTo(x - 3, y - Math.min(4, bh * 1.2)); ctx.lineTo(x - 3, y + Math.min(4, bh * 1.2)); ctx.fill();
+  }
+  // pins
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#777';
+  const pin = (fx, kb) => { ctx.beginPath(); ctx.arc(xf(fx), T + (kb - 0.5) * bh, Math.max(2.2, Math.min(bh * 1.6, pw / SPAN * 0.35)), 0, 7); ctx.fill(); ctx.stroke(); };
+  [[60, [20]], [60.87, [14.25, 25.75]], [61.73, [8.5, 20, 31.5]], [62.6, [2.75, 14.25, 25.75, 37.25]]].forEach(([f, bs]) => bs.forEach(b => pin(f, b)));
+  // ball path: straight from the laydown over the target to the break point, then hooking into the pocket
+  const x0 = xf(0), y0 = yb(r.lay), x1 = xf(r.bpFt), y1 = yb(r.bp), x2 = xf(60), y2 = yb(17.5);
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 3; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+  ctx.quadraticCurveTo(x1 + (x2 - x1) * 0.45, y1, x2, y2); ctx.stroke(); ctx.lineWidth = 1;
+  // miss room band at the break point
+  ctx.fillStyle = 'rgba(168,50,106,.18)';
+  const ya = yb(r.bp - r.miss), yz = yb(r.bp + r.miss);
+  ctx.fillRect(x1 - 5, Math.min(ya, yz), 10, Math.abs(yz - ya));
+  // marks
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#a83232'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x1, y1, 6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(xf(15), yb(r.target), 5, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(x0 + 3, y0, 4, 0, 7); ctx.fill();
+  // pattern end
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(20,50,110,.7)';
+  ctx.beginPath(); ctx.moveTo(xf(pt.len), T); ctx.lineTo(xf(pt.len), T + ph); ctx.stroke(); ctx.setLineDash([]);
+  // labels
+  ctx.font = '11px system-ui'; ctx.fillStyle = '#5d6677'; ctx.textAlign = 'center';
+  for (const f of [0, 15, 30, 45, 60]) ctx.fillText(f === 0 ? 'foul line' : f + ' ft', xf(f), h - 6);
+  ctx.fillStyle = '#14326e'; ctx.fillText(`oil ends ${fmtNum(pt.len)} ft`, clamp(xf(pt.len), L + 40, L + pw - 40), T + 12);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#5d6677';
+  for (const b of [1, 10, 20, 30, 39]) ctx.fillText(b, L - 5, yb(b) + 4);
+  $('oilSrc').textContent = 'Oil shape estimated from the sheet numbers';
+}
+function drawCrossEst(pt) {
+  const cv = $('crossCv');
+  const { ctx, w, h } = setupCanvas(cv);
+  const L = 44, R = 8, T = 8, B = 24, pw = w - L - R, ph = h - T - B;
+  const g = estimatedGrid(pt), tot = [];
+  for (let b = 1; b <= BOARDS; b++) tot[b] = g[b][0];
+  const bw = pw / BOARDS;
+  axes(ctx, L, T, pw, ph, [1, 5, 10, 15, 20, 25, 30, 35, 39].map(n => [L + (n - 0.5) * bw, boardLabel(n)]), 1, v => (v * 100).toFixed(0) + '%');
+  ctx.fillStyle = '#7aa7dc';
+  for (let n = 1; n <= BOARDS; n++) ctx.fillRect(L + (n - 1) * bw + 1, T + ph - tot[n] * ph, bw - 2, tot[n] * ph);
+  $('crossNote').textContent = Number.isFinite(pt.ratio) ? `Estimated from the ${fmtNum(pt.ratio)} : 1 ratio: how much oil each board gets compared with the center.` : 'Estimated: add the ratio for a better picture.';
+}
+
+function update() {
+  const pt = currentPattern();
+  if (!pt) { $('results').hidden = true; return; }
+  $('results').hidden = false;
+  const r = readPattern(pt);
+  render(pt, r);
+  requestAnimationFrame(() => { drawLane(pt, r); drawCrossEst(pt); });
+}
+let rsz = null;
+window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(update, 120); });
+</script>
+</body>
+</html>
