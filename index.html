@@ -24,6 +24,14 @@
   .start { max-width: 1200px; margin: 0 auto; padding: 22px 32px 6px; }
   .startGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .startCard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 16px; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .setupGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+  .setupCard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .setupCard.set { border-color: #9cc59a; }
+  .setupCard h2, .taskHead { margin: 0 0 4px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .taskHead { margin: 0 0 10px; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; flex: none; }
+  .okMark { color: #2e7d32; font-size: 14px; font-weight: 600; }
+  .setupCard select { max-width: 100%; }
   .startCard.feature { border-color: var(--accent); box-shadow: 0 6px 18px rgba(31,95,168,.15); }
   .startCard h2 { margin: 6px 0 6px; font-size: 18px; }
   .startCard p { margin: 0 0 14px; color: var(--muted); font-size: 14px; flex: 1; }
@@ -33,6 +41,7 @@
   button.big { width: 100%; padding: 11px 14px; font-size: 15px; border-radius: 9px; }
   @media (max-width: 860px) { .startGrid { gap: 10px; } .startCard { padding: 14px 12px; } .startCard p { font-size: 13px; } }
   @media (max-width: 640px) { .startGrid { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .setupGrid { grid-template-columns: 1fr; gap: 10px; } }
   @media (max-width: 860px) { .hero h1 { font-size: 32px; } .hero { padding: 26px 16px 0; } .heroLane { width: calc(100% + 32px); margin: 0 -16px; height: 64px; } .start { padding: 18px 16px 4px; } }
   h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
   h2 { font-size: 17px; margin: 0 0 12px; }
@@ -132,46 +141,57 @@
     </svg>
 </header>
 <section class="start">
+  <div class="setupGrid">
+    <div class="setupCard" id="step1">
+      <h2><span class="num">1</span> Your lane machine <span class="okMark" id="s1ok"></span></h2>
+      <div class="row" style="gap:8px 18px;margin-top:6px">
+        <label>Model <select id="machineSel"><option value="">Not set (any Kegel machine)</option></select></label>
+        <label><input type="checkbox" id="hasDB"> Has a reverse drop brush</label>
+      </div>
+      <p class="muted" id="dbHint" style="margin:6px 0 0;font-size:13.5px"></p>
+      <details class="muted" style="margin-top:4px;font-size:13.5px"><summary>What a reverse drop brush does, and what to do without one</summary>
+      <p style="margin:6px 0">On the way back to the foul line (the reverse pass), a machine with a drop brush keeps its buffer brush up at first and lowers it at a set distance, the <b>drop brush</b> point in KOSI. That keeps the brush from wiping oil it has picked up onto the dry back end, so the end of the pattern stays cleaner.</p>
+      <p style="margin:6px 0">Without one, the brush is down for the whole reverse pass. A pattern written for a drop brush still runs, but the back end can read a little smoother or longer than intended.</p>
+      <p style="margin:6px 0 0"><b>If your machine doesn't have one:</b> leave the box unticked. When you load a pattern that uses a drop brush, the tuner shows a warning and a <b>Convert this pattern for my machine</b> button. It sets the drop brush to the pattern length (brush down the whole way back) and re-matches the oil so it plays as close to the original as possible. New patterns you create are set up for your machine automatically.</p>
+    </details>
+      <details id="machineMore" style="margin-top:4px;font-size:13.5px" class="muted"><summary>Machine details</summary><span id="machineInfo"></span></details>
+    </div>
+    <div class="setupCard" id="step2">
+      <h2><span class="num">2</span> Your lane surface <span class="okMark" id="s2ok"></span></h2>
+      <div class="row" style="margin-top:6px"><label>Surface <select id="surfSel"></select></label></div>
+      <p class="muted" id="surfHint" style="margin:6px 0 0;font-size:13.5px"></p>
+      <details class="muted" style="margin-top:4px;font-size:13.5px"><summary>Not sure which surface you have?</summary>
+        <p style="margin:6px 0 0">Ask your lane mechanic or check the paperwork from when the lanes were installed or last resurfaced. Synthetic lanes are panels laid over the old lane bed, usually with the brand printed near the foul line or the arrows; wood lanes show real wood grain and the joints between maple and pine. If you're still not sure, leave it on “Not set”: the tuner then makes no surface changes.</p>
+      </details>
+    </div>
+  </div>
+
+  <h2 class="taskHead"><span class="num">3</span> What do you want to do?</h2>
+  <p class="muted" id="setupNote" style="margin:-4px 0 10px"></p>
   <div class="startGrid">
     <div class="startCard">
-      <div class="startIcon">📂</div>
-      <h2>Fix a pattern</h2>
-      <p>Open a KOSI pattern (.txt) from your machine or the <a href="https://patternlibrary.kegel.net" target="_blank" rel="noopener">Kegel Pattern Library</a>, then tell the tuner what bowlers are saying.</p>
+      <div class="startIcon">🔁</div>
+      <h2>Convert a pattern for my machine and lanes</h2>
+      <p>Got a pattern from the Kegel Pattern Library, a tournament or another center? Open it and the tuner rewrites it to run on your machine and play the same on your lane surface.</p>
+      <label style="font-size:13.5px;margin:0 0 8px">Pattern was made for <select id="srcSurf"></select></label>
+      <label class="drop" id="dropConv"><span>Drop a .txt here or</span> <input type="file" id="fileConv" accept=".txt,text/plain"></label>
+    </div>
+    <div class="startCard">
+      <div class="startIcon">🎚️</div>
+      <h2>Fine-tune a pattern</h2>
+      <p>Open a pattern you already run, tell the tuner what bowlers are saying, and it adjusts the oil for your machine and lane surface.</p>
       <label class="drop" id="drop"><span>Drop a .txt here or</span> <input type="file" id="file" accept=".txt,text/plain"></label>
     </div>
     <div class="startCard feature">
       <div class="startIcon">✏️</div>
       <h2>Create a new pattern</h2>
-      <p>Pick house, challenge or sport, choose how it should score, fine-tune it and watch the preview change as you go.</p>
+      <p>Pick house, challenge or sport, choose how it should score, fine-tune it and watch the preview change as you go. It's set up for your machine and surface.</p>
       <button class="primary big" id="openCreate">Create a new pattern</button>
     </div>
-    <div class="startCard">
-      <div class="startIcon">🎳</div>
-      <h2>Try an example</h2>
-      <p>Not sure where to start? Load Kegel's 2022 Starting House Pattern and look around.</p>
-      <button class="big" id="loadSample">Load the 2022 Starting House Pattern</button>
-    </div>
   </div>
+  <p class="muted" style="margin:12px 0 0;font-size:14px">Just looking around? <button id="loadSample">Load an example pattern (Kegel 2022 Starting House)</button></p>
   <p id="loadMsg" class="muted" style="margin:10px 0 0"></p>
-  <div class="machineBox">
-    <b>Your lane machine</b>
-    <div class="row" style="gap:8px 18px;margin-top:6px">
-      <label>Model <select id="machineSel"><option value="">Not set (any Kegel machine)</option></select></label>
-      <label><input type="checkbox" id="hasDB"> Has a reverse drop brush</label>
-    </div>
-    <p class="muted" id="dbHint" style="margin:6px 0 0;font-size:13.5px"></p>
-    <div class="row" style="gap:8px 18px;margin-top:10px">
-      <label><b>Lane surface</b> <select id="surfSel"></select></label>
-    </div>
-    <p class="muted" id="surfHint" style="margin:6px 0 0;font-size:13.5px"></p>
-    <details class="muted" style="margin-top:4px;font-size:13.5px"><summary>What a reverse drop brush does, and what to do without one</summary>
-      <p style="margin:6px 0">On the way back to the foul line (the reverse pass), a machine with a drop brush keeps its buffer brush up at first and lowers it at a set distance, the <b>drop brush</b> point in KOSI. That keeps the brush from wiping oil it has picked up onto the dry back end, so the end of the pattern stays cleaner.</p>
-      <p style="margin:6px 0">Without one, the brush is down for the whole reverse pass. A pattern written for a drop brush still runs, but the back end can read a little smoother or longer than intended.</p>
-      <p style="margin:6px 0 0"><b>If your machine doesn't have one:</b> leave the box unticked. When you load a pattern that uses a drop brush, the tuner shows a warning and a <b>Convert this pattern for my machine</b> button. It sets the drop brush to the pattern length (brush down the whole way back) and re-matches the oil so it plays as close to the original as possible. New patterns you create are set up for your machine automatically.</p>
-    </details>
-    <details id="machineMore" style="margin-top:4px;font-size:13.5px" class="muted"><summary>Machine details</summary><span id="machineInfo"></span></details>
-  </div>
-  <p class="note" style="margin:14px 0 0;color:var(--ink)"><b>Independent tool, not made or supported by Kegel.</b> Always open every pattern in KOSI and check it, then try it on a pair of lanes before using it for league or tournament play. Patterns it creates are named “TEST …” so they never replace your originals. Library patterns: open one, click <b>Download KOSI file</b>, and drop that .txt in <b>Fix a pattern</b>.</p>
+  <p class="note" style="margin:14px 0 0;color:var(--ink)"><b>Independent tool, not made or supported by Kegel.</b> Always open every pattern in KOSI and check it, then try it on a pair of lanes before using it for league or tournament play. Patterns it creates are named “TEST …” so they never replace your originals. Library patterns: open one, click <b>Download KOSI file</b>, and drop that .txt in <b>Convert</b> or <b>Fine-tune</b>.</p>
 </section>
 
 <div class="wrap" id="createWrap" hidden><section class="card" id="createCard" style="margin:0">
@@ -395,20 +415,20 @@ const MACHINE_DROP_TEXT = {
 // Sources: Kegel lane-play articles, Denver Bowling coach's tips, Bowl-Tech lane maintenance forum,
 // bowlingball.com BowlVersity. vol = suggested change to a new pattern's starting oil (mL), an estimate.
 const SURFACES = [
-  { id: '', name: 'Not set', vol: 0 },
-  { id: 'wood', name: 'Wood (natural, refinished)', vol: 2,
+  { id: '', short: '', name: 'Not set', vol: 0 },
+  { id: 'wood', short: 'wood', name: 'Wood (natural, refinished)', vol: 2,
     play: 'On wood: the softest surface, so the ball grabs sooner and harder in the mid-lane with a little less back end than on synthetic. Oil soaks in and the shot breaks down faster, and the lanes change with the seasons (more depressions as the wood dries out in winter).',
     hint: 'Wood hooks more than synthetic on the same oil and needs enough conditioner to protect the boards. New patterns start with about 2 mL more oil.' },
-  { id: 'overlay', name: 'Wood with an overlay (Guardian, Lane Shield)', vol: 1,
+  { id: 'overlay', short: 'overlay', name: 'Wood with an overlay (Guardian, Lane Shield)', vol: 1,
     play: 'On an overlay: softer than synthetic panels, so the ball reads the lane a little sooner and the shot breaks down a bit faster. The wood underneath still sets the lane shape.',
     hint: 'A thin protective layer over wood: plays between wood and synthetic. New patterns start with about 1 mL more oil.' },
-  { id: 'hpl', name: 'Synthetic: HPL laminate (AMF/QubicaAMF HPL, SPL)', vol: 0,
+  { id: 'hpl', short: 'HPL', name: 'Synthetic: HPL laminate (AMF/QubicaAMF HPL, SPL)', vol: 0,
     play: 'On HPL synthetic: a bit softer than Pro Anvilane, so it has more friction and more back end, and the shot changes faster as bowlers play it.',
     hint: 'High-pressure laminate panels. The tuner\'s standard settings fit this surface.' },
-  { id: 'anvil', name: 'Synthetic: Brunswick Pro Anvilane / Anvilane', vol: -1,
+  { id: 'anvil', short: 'Anvilane', name: 'Synthetic: Brunswick Pro Anvilane / Anvilane', vol: -1,
     play: 'On Pro Anvilane: the hardest, lowest-friction surface. The ball glides through the front and goes longer before it hooks, and the shot holds up longer.',
     hint: 'The hardest, slickest surface: the same oil plays longer and straighter. New patterns start with about 1 mL less oil.' },
-  { id: 'worn', name: 'Older or worn synthetic (about 10+ years)', vol: 1,
+  { id: 'worn', short: 'worn synthetic', name: 'Older or worn synthetic (about 10+ years)', vol: 1,
     play: 'On older synthetic: the worn surface grabs more than when new, especially in the track, and when it gets dry it can hook more than wood. A pattern that played well on new lanes will read earlier here.',
     hint: 'Synthetic panels get grippier as they wear. New patterns start with about 1 mL more oil; also check the cleaner and the lane surface condition.' },
 ];
@@ -916,8 +936,10 @@ function loadText(text, source) {
     $('convReport').innerHTML = ''; convBase = null;
     render();
     fillExact();
+    return true;
   } catch (e) {
     $('loadMsg').innerHTML = `<span class="err">Couldn't read ${source}:</span> ${e.message}`;
+    return false;
   }
 }
 
@@ -1457,11 +1479,18 @@ function createPattern(base, opts) {
 buildGoals();
 buildSliders();
 $('loadSample').onclick = () => loadText(SAMPLE, 'the 2022 Starting House Pattern');
-$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(t => loadText(t, f.name)); });
-const drop = $('drop');
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) f.text().then(t => loadText(t, f.name)); });
+// Two ways in: Fine-tune just opens the pattern; Convert opens it and converts it for the machine and surface.
+function openFile(f, convert) {
+  if (!f) return;
+  f.text().then(t => { if (loadText(t, f.name) && convert) convertClicked(); else if (orig) $('app').scrollIntoView({ behavior: 'smooth' }); });
+}
+for (const [zone, input, convert] of [['drop', 'file', false], ['dropConv', 'fileConv', true]]) {
+  const z = $(zone);
+  $(input).addEventListener('change', e => { openFile(e.target.files[0], convert); e.target.value = ''; });
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
+  z.addEventListener('dragleave', () => z.classList.remove('over'));
+  z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); openFile(e.dataTransfer.files[0], convert); });
+}
 $('solve').onclick = () => {
   $('solveMsg').textContent = 'Working…';
   $('convReport').innerHTML = '';
@@ -1535,13 +1564,24 @@ $('machineSel').addEventListener('change', e => {
   try { localStorage.setItem('tuner.machine', MACHINE); } catch {}
   const m = machine();
   if (m && m.drop === 'upgrade' && $('hasDB').checked) { $('hasDB').checked = false; $('hasDB').dispatchEvent(new Event('change')); }
-  showMachineInfo();
+  showMachineInfo(); showSetup();
   if (cur) render();
 });
 showMachineInfo();
 $('surfSel').innerHTML = SURFACES.map(x => `<option value="${x.id}">${x.id ? x.name : 'Not set (not sure)'}</option>`).join('');
 $('surfSel').value = SURFACE;
+$('srcSurf').innerHTML = SURFACES.map(x => `<option value="${x.id}">${x.id ? x.name : 'Not sure (no surface change)'}</option>`).join('');
+$('srcSurf').value = 'hpl';
+function showSetup() {
+  const M = machine(), S = surface();
+  $('s1ok').textContent = M ? '✓ ' + M.name.replace(/\s*[\/(].*$/, '') : '';
+  $('s2ok').textContent = S.id ? '✓ ' + S.short[0].toUpperCase() + S.short.slice(1) : '';
+  $('step1').classList.toggle('set', !!M); $('step2').classList.toggle('set', !!S.id);
+  $('setupNote').textContent = M && S.id ? `Everything below is set up for your ${M.name.replace(/\s*[\/(].*$/, '')} on ${S.short} lanes.`
+    : `Tip: set ${!M && !S.id ? 'your machine and lane surface (steps 1 and 2)' : !M ? 'your machine (step 1)' : 'your lane surface (step 2)'} first so the tuner can set everything up for your lanes.`;
+}
 function showSurfaceInfo() {
+  showSetup();
   $('surfHint').textContent = surface().hint || 'Pick the surface your lanes have: the same pattern plays differently on wood and on each kind of synthetic.';
 }
 $('surfSel').addEventListener('change', e => {
@@ -1593,19 +1633,32 @@ $('exactMode').addEventListener('change', e => {
 });
 for (const id of ['xDist', 'xVol', 'xRatio']) $(id).addEventListener('input', exactWarn);
 
+// Convert for the user's machine (what it can't run) and lane surface (oil for the surface difference).
+const srcSurface = () => SURFACES.find(x => x.id === $('srcSurf').value) || SURFACES[0];
 function convertClicked() {
-  const M = machine(); if (!M) return;
+  const M = machine(), S = surface(), from = srcSurface();
   $('solveMsg').textContent = 'Converting…';
   setTimeout(() => {
     const { pattern, notes } = convertForMachine(orig, parseFloat(file.lines[LAYOUT.pump]) || 50);
     cur = pattern; convBase = clone(pattern);
-    $('outName').value = `TEST ${orig.name.trim()} for ${M.name.replace(/\s*[\/(].*$/, '')}`;
+    const dVol = S.id && from.id ? S.vol - from.vol : 0;
+    if (dVol) {
+      const m0 = metrics(cur), want = Math.max(4, m0.volume + dVol);
+      cur = optimizeExact({ dist: NaN, vol: want, ratio: NaN }); convBase = clone(cur);
+      notes.push(`Oil ${dVol > 0 ? 'raised' : 'lowered'} from ${m0.volume.toFixed(1)} to ${metrics(cur).volume.toFixed(1)} mL (target ${want.toFixed(1)}) because it was made for ${from.short} lanes and yours are ${S.short}: ${dVol > 0 ? 'your surface grabs more, so it needs more oil to play the same' : 'your surface is slicker, so it needs less oil to play the same'}. Length and miss room were kept as close as possible.`);
+    } else if (S.id && from.id) notes.push(`Made for ${from.short} lanes and yours are ${S.short}: no oil change needed for the surface.`);
+    else notes.push(S.id ? 'Pick what the pattern was made for (in step 3, Convert) to adjust the oil for your lane surface.' : 'Set your lane surface (step 2) to also adjust the oil for your lanes.');
+    if (!M) notes.unshift('No machine model is set (step 1), so only the drop brush setting was checked.');
+    const what = [M ? M.name.replace(/\s*[\/(].*$/, '') : '', S.id ? S.short : ''].filter(Boolean).join(' ');
+    $('outName').value = `TEST ${orig.name.trim()}${what ? ' for ' + what : ' converted'}`;
     const r = matchReport(orig, cur);
-    $('convReport').innerHTML = `<h3 style="margin:0 0 4px">Converted for the ${M.name}</h3>
+    const changed = describeChanges().length;
+    $('convReport').innerHTML = `<h3 style="margin:0 0 4px">Converted for ${M ? 'your ' + M.name : 'your machine'}${S.id ? ' on ' + S.short + ' lanes' : ''}</h3>
+      ${changed ? '' : '<p class="ok" style="margin:0 0 6px">✓ Nothing needed to change: this pattern already runs on your machine and surface as it is.</p>'}
       <ul style="margin:0 0 8px;padding-left:20px;line-height:1.5">${notes.map(n => `<li>${n}</li>`).join('')}</ul>
-      <p style="margin:0 0 6px"><b>How closely it matches the original:</b> oil across the lane ${r.cross.toFixed(0)}% the same, oil down the lane ${r.down.toFixed(0)}% the same.</p>
+      <p style="margin:0 0 6px"><b>How closely it matches the original:</b> oil across the lane ${r.cross.toFixed(0)}% the same, oil down the lane ${r.down.toFixed(0)}% the same.${dVol ? ' (The oil change for your surface is on purpose.)' : ''}</p>
       <table style="max-width:520px"><thead><tr><th></th><th>Original</th><th>Converted</th></tr></thead><tbody>${r.rows.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table>
-      <p class="muted" style="margin:6px 0 0">The step changes are listed above. Check the converted pattern in KOSI before running it.</p>`;
+      <p class="muted" style="margin:6px 0 0">The step changes are listed above. Check the converted pattern in KOSI before running it. To fine-tune it further, use <b>Fix how this pattern plays</b> above.</p>`;
     $('solveMsg').textContent = '';
     render();
     $('changesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
