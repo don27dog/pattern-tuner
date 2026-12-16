@@ -19,9 +19,6 @@
   .heroSub { font-size: 17px; color: #dbe7f6; margin: 0; max-width: 640px; }
   .heroChips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 16px 0 22px; }
   .heroChips li { font-size: 13px; padding: 5px 12px; border-radius: 99px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
-  .heroLink { margin: -10px 0 18px; font-size: 14px; }
-  .heroLink a { color: #ffe29a; text-decoration: none; border-bottom: 1px solid rgba(255,226,154,.5); }
-  .heroLink a:hover { border-bottom-color: #ffe29a; }
   .heroChips li::before { content: '✓ '; color: #8fd3a8; font-weight: 700; }
   .heroLane { display: block; width: calc(100% + 64px); margin: 0 -32px; height: 90px; filter: drop-shadow(0 -4px 10px rgba(0,0,0,.25)); }
   .start { max-width: 1200px; margin: 0 auto; padding: 22px 32px 6px; }
@@ -117,7 +114,6 @@
       <h1>Lane Pattern Tuner</h1>
       <p class="heroSub">See exactly where the oil goes, fix how a pattern plays, and design new patterns, with live graphs. Free, and it runs right in your browser.</p>
       <ul class="heroChips"><li>Works with every KOSI machine</li><li>Live oil graphs</li><li>Never overwrites your originals</li></ul>
-      <p class="heroLink"><a href="bowler.html">Bowling on a pattern, not setting one? Try <b>Pattern Reader</b>: scan the sheet and find your break point →</a></p>
     </div>
   </div>
   <svg class="heroLane" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
@@ -164,6 +160,10 @@
       <label><input type="checkbox" id="hasDB"> Has a reverse drop brush</label>
     </div>
     <p class="muted" id="dbHint" style="margin:6px 0 0;font-size:13.5px"></p>
+    <div class="row" style="gap:8px 18px;margin-top:10px">
+      <label><b>Lane surface</b> <select id="surfSel"></select></label>
+    </div>
+    <p class="muted" id="surfHint" style="margin:6px 0 0;font-size:13.5px"></p>
     <details class="muted" style="margin-top:4px;font-size:13.5px"><summary>What a reverse drop brush does, and what to do without one</summary>
       <p style="margin:6px 0">On the way back to the foul line (the reverse pass), a machine with a drop brush keeps its buffer brush up at first and lowers it at a set distance, the <b>drop brush</b> point in KOSI. That keeps the brush from wiping oil it has picked up onto the dry back end, so the end of the pattern stays cleaner.</p>
       <p style="margin:6px 0">Without one, the brush is down for the whole reverse pass. A pattern written for a drop brush still runs, but the back end can read a little smoother or longer than intended.</p>
@@ -389,6 +389,51 @@ const MACHINE_DROP_TEXT = {
   setting: 'KOSI has a “Drop Brush In Reverse” setting for this machine, but not every machine or software version uses it. Check your machine.',
   unknown: 'Whether this machine has a reverse drop brush isn\'t documented. Check with Kegel (800-280-2695).',
 };
+// Lane surface. The same pattern plays differently on different surfaces: softer surfaces (wood) grab
+// sooner and harder in the mid-lane and break down faster; harder synthetics (Pro Anvilane) let the ball
+// glide farther and hold the shot longer; HPL sits between. Worn synthetics get grippy, especially when dry.
+// Sources: Kegel lane-play articles, Denver Bowling coach's tips, Bowl-Tech lane maintenance forum,
+// bowlingball.com BowlVersity. vol = suggested change to a new pattern's starting oil (mL), an estimate.
+const SURFACES = [
+  { id: '', name: 'Not set', vol: 0 },
+  { id: 'wood', name: 'Wood (natural, refinished)', vol: 2,
+    play: 'On wood: the softest surface, so the ball grabs sooner and harder in the mid-lane with a little less back end than on synthetic. Oil soaks in and the shot breaks down faster, and the lanes change with the seasons (more depressions as the wood dries out in winter).',
+    hint: 'Wood hooks more than synthetic on the same oil and needs enough conditioner to protect the boards. New patterns start with about 2 mL more oil.' },
+  { id: 'overlay', name: 'Wood with an overlay (Guardian, Lane Shield)', vol: 1,
+    play: 'On an overlay: softer than synthetic panels, so the ball reads the lane a little sooner and the shot breaks down a bit faster. The wood underneath still sets the lane shape.',
+    hint: 'A thin protective layer over wood: plays between wood and synthetic. New patterns start with about 1 mL more oil.' },
+  { id: 'hpl', name: 'Synthetic: HPL laminate (AMF/QubicaAMF HPL, SPL)', vol: 0,
+    play: 'On HPL synthetic: a bit softer than Pro Anvilane, so it has more friction and more back end, and the shot changes faster as bowlers play it.',
+    hint: 'High-pressure laminate panels. The tuner\'s standard settings fit this surface.' },
+  { id: 'anvil', name: 'Synthetic: Brunswick Pro Anvilane / Anvilane', vol: -1,
+    play: 'On Pro Anvilane: the hardest, lowest-friction surface. The ball glides through the front and goes longer before it hooks, and the shot holds up longer.',
+    hint: 'The hardest, slickest surface: the same oil plays longer and straighter. New patterns start with about 1 mL less oil.' },
+  { id: 'worn', name: 'Older or worn synthetic (about 10+ years)', vol: 1,
+    play: 'On older synthetic: the worn surface grabs more than when new, especially in the track, and when it gets dry it can hook more than wood. A pattern that played well on new lanes will read earlier here.',
+    hint: 'Synthetic panels get grippier as they wear. New patterns start with about 1 mL more oil; also check the cleaner and the lane surface condition.' },
+];
+// Surface notes for the fix buttons, by fix name.
+const SURFACE_FIX = {
+  wood: { 'Ball hooks too early': 'On wood, early hook is partly the surface itself: more oil helps more than extra length.',
+          'Breaks down too fast (track dries up)': 'Wood soaks up oil and breaks down faster than synthetic, so it needs more oil to last a block.',
+          'Too much oil – pins slide, weak carry': 'On wood, keep enough oil on the lane to protect the boards: take oil from the back of the pattern, not the whole lane.' },
+  overlay: { 'Breaks down too fast (track dries up)': 'Overlays break down a little faster than synthetic panels.' },
+  hpl: { 'Breaks down too fast (track dries up)': 'HPL is softer than Pro Anvilane, so the shot changes faster as bowlers play it.' },
+  anvil: { 'Ball hooks too late / skids': 'Pro Anvilane is the slickest surface: the ball skids farther on the same oil, so you may need a bigger change than on other surfaces.',
+           'Ball hooks too early': 'On Pro Anvilane early hook is rarely the surface: check the heads, the cleaner and the buffer brush first.' },
+  worn: { 'Ball hooks too early': 'Worn synthetic grabs in the track. More oil helps, but the lasting fix is resurfacing or replacing the panels.',
+          'Breaks down too fast (track dries up)': 'Worn synthetic dries out quickly in the track. More front and track oil helps.' },
+};
+let SURFACE = (() => { try { return localStorage.getItem('tuner.surface') || ''; } catch { return ''; } })();
+const surface = () => SURFACES.find(x => x.id === SURFACE) || SURFACES[0];
+function surfaceNotes(vol) {
+  const S = surface(), out = [];
+  if (!S.id) return out;
+  out.push(S.play);
+  if ((S.id === 'wood' || S.id === 'overlay') && vol < 18) out.push('<b>Light oil on wood:</b> the boards need conditioner to protect them, and on wood light oil also breaks down very quickly.');
+  if (S.id === 'anvil' && vol > 27) out.push('Heavy oil on Pro Anvilane plays especially long and straight: weaker balls and slower speeds may not hook enough.');
+  return out;
+}
 let MACHINE = (() => { try { return localStorage.getItem('tuner.machine') || ''; } catch { return ''; } })();
 const machine = () => MACHINES.find(m => m.id === MACHINE) || null;
 
@@ -894,6 +939,7 @@ function addPresetButton(pr, row) {
   b.textContent = pr.name;
   b.title = pr.why || '';
   b.onclick = () => { document.querySelectorAll('#presets button').forEach(x => x.classList.toggle('primary', x === b)); if ($('exactMode').checked) { $('exactMode').checked = false; $('exactBox').hidden = true; } for (const g of GOALS) goalVals[g.key] = pr.set[g.key] || 0; syncGoalInputs(); $('presetWhy').innerHTML = (pr.why ? `<b>${pr.name}:</b> ${pr.why}` : '') +
+    ((SURFACE_FIX[SURFACE] || {})[pr.name] ? ` <b>Your lane surface:</b> ${SURFACE_FIX[SURFACE][pr.name]}` : '') +
     `<span class="note" style="display:block;margin-top:8px;padding:8px 12px;color:var(--ink)">✓ <b>This puts you at a good starting point.</b> You can adjust the pattern further with the sliders below, then click <b>Adjust pattern</b>. Run it on the lanes, and come back to fine-tune if needed.</span>`; };
   row.appendChild(b);
 }
@@ -1218,7 +1264,7 @@ function describePlay(p) {
   else if (e <= 15) out.push('Well-blended across the lane: oil tapers off gradually toward the gutters.');
   if (m.heads >= 0.65) out.push('Front-heavy: lots of oil in the first 15 ft, so the heads hold up, but the ball may skid early.');
   else if (m.heads <= 0.5) out.push('Lighter in the heads: the ball reads the lane sooner, and the heads may dry out faster with traffic.');
-  return out;
+  return out.concat(surfaceNotes(m.volume));
 }
 
 // ---------------------------------------------------------------------------
@@ -1493,6 +1539,23 @@ $('machineSel').addEventListener('change', e => {
   if (cur) render();
 });
 showMachineInfo();
+$('surfSel').innerHTML = SURFACES.map(x => `<option value="${x.id}">${x.id ? x.name : 'Not set (not sure)'}</option>`).join('');
+$('surfSel').value = SURFACE;
+function showSurfaceInfo() {
+  $('surfHint').textContent = surface().hint || 'Pick the surface your lanes have: the same pattern plays differently on wood and on each kind of synthetic.';
+}
+$('surfSel').addEventListener('change', e => {
+  const before = surface().vol;
+  SURFACE = e.target.value;
+  try { localStorage.setItem('tuner.surface', SURFACE); } catch {}
+  showSurfaceInfo();
+  // keep the user's own slider changes: only move the designer's oil by the difference between surfaces
+  const s = C_SLIDERS.find(x => x.key === 'vol');
+  if (Number.isFinite(cVals.vol)) cVals.vol = +Math.min(s.max, Math.max(s.min, cVals.vol + surface().vol - before)).toFixed(1);
+  cSync();
+  if (cur) render();
+});
+showSurfaceInfo();
 
 // Exact targets: turn "make it 40 ft, 22 mL, 8:1" into the same goals the sliders set, measured from the pattern as loaded.
 const EXACT_KEYS = ['length', 'volume', 'ratio'];
@@ -1606,7 +1669,7 @@ function describeDesign() {
   else if (v.edge <= -15) out.push('Well-blended across the lane: oil tapers off gradually toward the gutters.');
   if (v.front >= 4) out.push('More oil in the first 15 ft: the heads hold up to traffic, but the ball may skid a little longer.');
   else if (v.front <= -4) out.push('Less oil in the first 15 ft: the ball reads the lane sooner, and the heads may dry out faster with traffic.');
-  return out;
+  return out.concat(surfaceNotes(v.vol));
 }
 // Anything goes, but say what the lanes will do when a setting is outside the usual range.
 function designWarnings() {
@@ -1619,6 +1682,7 @@ function designWarnings() {
   if (v.dist < T.distRange[0]) w.push(`<b>${v.dist} ft is short for this type</b> (usual ${T.distRange[0]}–${T.distRange[1]} ft): the ball hooks early and hard, the back end dries out quickly and strong balls can over-hook.`);
   if (v.vol > 30) w.push(`<b>${v.vol} mL is heavy oil:</b> more carrydown (oil pushed onto the back end and pin deck), so the ball can quit late and pins slide for weak carry; it uses more conditioner and lanes take longer to break down.`);
   else if (v.vol > 27 && v.back > 0) w.push('<b>Heavy oil with a sharper back end:</b> oil left at the end of the pattern is what gets carried down. Expect carrydown after a few games; ease the back-end slider toward smoother or use less oil.');
+  if ((SURFACE === 'wood' || SURFACE === 'overlay') && v.vol < 18) w.push(`<b>${v.vol} mL is light for wood lanes:</b> wood needs enough conditioner to protect the boards, and it soaks up oil and breaks down faster than synthetic.`);
   if (v.vol < 16) w.push(`<b>${v.vol} mL is light oil:</b> lots of hook, and the track dries up within a few games, so the lanes break down quickly and play gets harder as the night goes on.`);
   if (v.back >= 30) w.push('<b>Very sharp back end:</b> the ball can snap hard and play jumpy from game 1, and the extra oil at the end of the pattern adds carrydown.');
   if (v.back <= -30) w.push('<b>Very smooth back end:</b> the ball arcs early and can roll out, with less entry angle and weaker carry.');
@@ -1672,7 +1736,7 @@ function buildDesignButtons() {
 // Type gives the standard setup; Scoring scales the ratio; Ball motion and Lasting add on top. The sliders then show the result.
 function applyDesignPresets() {
   const T = PATTERN_TYPES[designType];
-  const v = { dist: T.dist, vol: T.vol, ratio: T.ratio, back: 0, edge: 0, front: 0 };
+  const v = { dist: T.dist, vol: T.vol + surface().vol, ratio: T.ratio, back: 0, edge: 0, front: 0 };
   for (const grp of Object.keys(designPick)) {
     const pr = DESIGN_PRESETS.find(p => p.id === designPick[grp]); if (!pr) continue;
     if (pr.ratioX) v.ratio *= pr.ratioX;
