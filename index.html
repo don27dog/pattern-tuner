@@ -419,6 +419,9 @@ const SURFACES = [
   { id: 'wood', short: 'wood', name: 'Wood (natural, refinished)', vol: 2,
     play: 'On wood: the softest surface, so the ball grabs sooner and harder in the mid-lane with a little less back end than on synthetic. Oil soaks in and the shot breaks down faster, and the lanes change with the seasons (more depressions as the wood dries out in winter).',
     hint: 'Wood hooks more than synthetic on the same oil and needs enough conditioner to protect the boards. New patterns start with about 2 mL more oil.' },
+  { id: 'woodworn', short: 'worn wood', name: 'Wood, worn (finish wearing off, due for resurfacing)', vol: 3,
+    play: 'On worn wood: the finish is wearing through, so the bare wood grabs even more than on good wood, mostly in the track where the ball rolls most. It soaks up oil fast and the track dries out within a few games; depressions and worn boards can make pairs play differently.',
+    hint: 'Worn wood is the grippiest surface: it hooks early, soaks up oil and breaks down fastest. New patterns start with about 3 mL more oil. The lasting fix is resurfacing; until then the oil has to protect the boards.' },
   { id: 'overlay', short: 'overlay', name: 'Wood with an overlay (Guardian, Lane Shield)', vol: 1,
     play: 'On an overlay: softer than synthetic panels, so the ball reads the lane a little sooner and the shot breaks down a bit faster. The wood underneath still sets the lane shape.',
     hint: 'A thin protective layer over wood: plays between wood and synthetic. New patterns start with about 1 mL more oil.' },
@@ -437,6 +440,10 @@ const SURFACE_FIX = {
   wood: { 'Ball hooks too early': 'On wood, early hook is partly the surface itself: more oil helps more than extra length.',
           'Breaks down too fast (track dries up)': 'Wood soaks up oil and breaks down faster than synthetic, so it needs more oil to last a block.',
           'Too much oil – pins slide, weak carry': 'On wood, keep enough oil on the lane to protect the boards: take oil from the back of the pattern, not the whole lane.' },
+  woodworn: { 'Ball hooks too early': 'On worn wood, early hook is mostly the surface: more oil, especially in the track, helps more than extra length. The lasting fix is resurfacing.',
+          'Breaks down too fast (track dries up)': 'Worn wood soaks up oil and dries out fastest in the track, so it needs the most oil to last a block.',
+          'Heads too dry / reads too early': 'Worn wood heads soak up oil quickly: more front oil helps, and check the heads for wear or low spots.',
+          'Too much oil – pins slide, weak carry': 'On worn wood keep enough oil down to protect the boards: take oil from the back of the pattern, not the whole lane.' },
   overlay: { 'Breaks down too fast (track dries up)': 'Overlays break down a little faster than synthetic panels.' },
   hpl: { 'Breaks down too fast (track dries up)': 'HPL is softer than Pro Anvilane, so the shot changes faster as bowlers play it.' },
   anvil: { 'Ball hooks too late / skids': 'Pro Anvilane is the slickest surface: the ball skids farther on the same oil, so you may need a bigger change than on other surfaces.',
@@ -450,7 +457,7 @@ function surfaceNotes(vol) {
   const S = surface(), out = [];
   if (!S.id) return out;
   out.push(S.play);
-  if ((S.id === 'wood' || S.id === 'overlay') && vol < 18) out.push('<b>Light oil on wood:</b> the boards need conditioner to protect them, and on wood light oil also breaks down very quickly.');
+  if (['wood', 'woodworn', 'overlay'].includes(S.id) && vol < (S.id === 'woodworn' ? 20 : 18)) out.push('<b>Light oil on wood:</b> the boards need conditioner to protect them, and on wood light oil also breaks down very quickly.');
   if (S.id === 'anvil' && vol > 27) out.push('Heavy oil on Pro Anvilane plays especially long and straight: weaker balls and slower speeds may not hook enough.');
   return out;
 }
@@ -1735,7 +1742,7 @@ function designWarnings() {
   if (v.dist < T.distRange[0]) w.push(`<b>${v.dist} ft is short for this type</b> (usual ${T.distRange[0]}–${T.distRange[1]} ft): the ball hooks early and hard, the back end dries out quickly and strong balls can over-hook.`);
   if (v.vol > 30) w.push(`<b>${v.vol} mL is heavy oil:</b> more carrydown (oil pushed onto the back end and pin deck), so the ball can quit late and pins slide for weak carry; it uses more conditioner and lanes take longer to break down.`);
   else if (v.vol > 27 && v.back > 0) w.push('<b>Heavy oil with a sharper back end:</b> oil left at the end of the pattern is what gets carried down. Expect carrydown after a few games; ease the back-end slider toward smoother or use less oil.');
-  if ((SURFACE === 'wood' || SURFACE === 'overlay') && v.vol < 18) w.push(`<b>${v.vol} mL is light for wood lanes:</b> wood needs enough conditioner to protect the boards, and it soaks up oil and breaks down faster than synthetic.`);
+  if (['wood', 'woodworn', 'overlay'].includes(SURFACE) && v.vol < (SURFACE === 'woodworn' ? 20 : 18)) w.push(`<b>${v.vol} mL is light for wood lanes:</b> wood needs enough conditioner to protect the boards, and it soaks up oil and breaks down faster than synthetic.`);
   if (v.vol < 16) w.push(`<b>${v.vol} mL is light oil:</b> lots of hook, and the track dries up within a few games, so the lanes break down quickly and play gets harder as the night goes on.`);
   if (v.back >= 30) w.push('<b>Very sharp back end:</b> the ball can snap hard and play jumpy from game 1, and the extra oil at the end of the pattern adds carrydown.');
   if (v.back <= -30) w.push('<b>Very smooth back end:</b> the ball arcs early and can roll out, with less entry angle and weaker carry.');
