@@ -96,7 +96,10 @@
   .fixGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 12px; }
   .fixGroup { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; }
   .fixGroup h4 { margin: 0 0 6px; font-size: 13.5px; }
-  .fixGroup button { display: block; width: 100%; text-align: left; margin: 0 0 5px; font-size: 13px; padding: 6px 10px; border-radius: 6px; }
+  .fixGroup button { display: block; width: 100%; text-align: left; margin: 0 0 5px; font-size: 13px; padding: 6px 10px 6px 30px; border-radius: 6px; position: relative; }
+  .fixGroup button::before { content: ''; position: absolute; left: 9px; top: 50%; width: 13px; height: 13px; margin-top: -7.5px; border: 1.5px solid #a9a496; border-radius: 3px; background: #fff; }
+  .fixGroup button.primary::before { content: '✓'; border-color: #fff; color: var(--accent); font-size: 11px; line-height: 13px; text-align: center; font-weight: 700; }
+  .presetWhyItem { margin: 0 0 6px; }
   ul.changes { margin: 0; padding-left: 20px; }
   ul.changes li { margin: 3px 0; }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
@@ -242,7 +245,7 @@
 
   <section class="card" id="playCard">
     <h2 id="playTitle">Fix how this pattern plays</h2>
-    <p class="muted" id="fixNote" style="margin:0 0 4px">Pick what bowlers are saying about it to get a good starting point, then adjust the pattern further with the sliders below if needed. Or skip the buttons and set the sliders yourself.</p>
+    <p class="muted" id="fixNote" style="margin:0 0 4px">Tick everything bowlers are saying about it: the fixes are added together on the sliders below. Tap a fix again to turn it off. Then adjust further with the sliders if needed, or skip the fixes and set the sliders yourself.</p>
     <details class="muted" style="margin:0 0 10px;font-size:13.5px"><summary>Check the machine first</summary>Kegel says to confirm the lanes are cleaning properly before changing the pattern. Pairs that play differently, or lanes that change suddenly with no pattern change, usually come from the cleaner, a worn or new buffer brush, temperature, or the lane surface, not the pattern.</details>
     <div class="fixGrid" id="presets"></div>
     <p class="muted" id="presetWhy" style="margin:-4px 0 10px"></p>
@@ -259,7 +262,7 @@
     <div id="goals"></div>
     <div class="row" style="margin-top:14px">
       <button class="primary" id="solve">Adjust pattern</button>
-      <button id="resetGoals">Reset goals</button>
+      <button id="resetGoals">Clear fixes and sliders</button>
       <button id="resetPattern">Back to original pattern</button>
       <span id="solveMsg" class="muted"></span>
     </div>
@@ -759,15 +762,42 @@ const PRESETS = [
     why: 'Kegel: shorten the pattern or take oil off the outside boards. If the heads are low or the lane slopes outward, no pattern fully fixes this.' },
   { name: 'Too much oil – pins slide, weak carry', set: { volume: -15 },
     why: 'Less total oil means less pushed onto the pin deck. Kegel open-play patterns use about half of a typical league volume.' },
+  { name: 'Too much hook overall', set: { volume: 10 },
+    why: 'More total oil means less friction everywhere, so the ball hooks less without moving where it starts to hook (length does that).' },
+  { name: 'Not enough hook overall', set: { volume: -10 },
+    why: 'Less total oil gives the ball more friction everywhere, so it hooks more without moving where it starts to hook.' },
+  { name: 'Ball rolls out / weak at the pins', set: { length: 1, cliff: 10 },
+    why: 'The ball uses up its energy before the pins. A slightly longer pattern with a crisper end lets it skid a little longer and save energy for the pocket. Also check the bowlers\' ball surfaces: dull, oil-soaked balls roll out early.' },
+  { name: 'Heads too oily / skids too long up front', set: { heads: -6 },
+    why: 'Less oil in the first 15 ft so the ball starts to read the lane sooner. Kegel: take loads off the front of the reverse pass first.' },
+  { name: 'Inside line too wet (can\'t move left)', set: { ratio: -20, volume: -5 },
+    why: 'Too much oil in the middle compared with the outside: bowlers who move in find the ball won\'t turn. Less center oil and a little less overall opens the inside up.' },
+  { name: 'Help straighter / low-rev bowlers', set: { length: -1, ratio: 20 },
+    why: 'Straighter and lower-rev bowlers need the ball to read the lane sooner and the outside to hold: a touch shorter with more miss room.' },
+  { name: 'Help high-rev / two-handed bowlers', set: { length: 1, volume: 5, edge: -20 },
+    why: 'High-rev and two-handed bowlers burn through the oil and over-react to dry boards: a little longer, a little more oil, and a blended edge so the ball doesn\'t snap.' },
   { name: 'Smoother back ends', set: { cliff: -30 }, why: 'Oil fades out more gradually, so the ball arcs instead of snapping.' },
   { name: 'More angular back ends', set: { cliff: 30, length: -1 }, why: 'Oil stops more sharply, so the ball changes direction harder.' },
 ];
 // Fix presets, grouped by what bowlers notice. (Pattern types such as sport or open play live in the designer.)
 const PRESET_GROUPS = [
-  ['Miss room & scoring', ['Need more hold (no miss room)', 'Too hard – averages dropping', 'Too easy / blocked', 'No swing area out right']],
-  ['When it hooks', ['Ball hooks too early', 'Ball hooks too late / skids', 'Heads too dry / reads too early']],
-  ['Back ends', ['Back ends too jumpy from game 1', 'Smoother back ends', 'More angular back ends', 'Wet/dry – ball skids then snaps']],
+  ['Miss room & scoring', ['Need more hold (no miss room)', 'Too hard – averages dropping', 'Too easy / blocked', 'No swing area out right', 'Inside line too wet (can\'t move left)']],
+  ['When & how much it hooks', ['Ball hooks too early', 'Ball hooks too late / skids', 'Too much hook overall', 'Not enough hook overall', 'Heads too dry / reads too early', 'Heads too oily / skids too long up front']],
+  ['Back ends', ['Back ends too jumpy from game 1', 'Smoother back ends', 'More angular back ends', 'Wet/dry – ball skids then snaps', 'Ball rolls out / weak at the pins']],
   ['Breakdown & oil', ['Ball quits by game 2–3 (carrydown)', 'Breaks down too fast (track dries up)', 'Too much oil – pins slide, weak carry']],
+  ['Your bowlers', ['Help straighter / low-rev bowlers', 'Help high-rev / two-handed bowlers']],
+];
+// Fixes that pull opposite ways: picking one turns the other off.
+const PRESET_OPPOSITES = [
+  ['Ball hooks too early', 'Ball hooks too late / skids'],
+  ['Too much hook overall', 'Not enough hook overall'],
+  ['Too hard – averages dropping', 'Too easy / blocked'],
+  ['Need more hold (no miss room)', 'Too easy / blocked'],
+  ['Need more hold (no miss room)', 'Inside line too wet (can\'t move left)'],
+  ['Smoother back ends', 'More angular back ends'],
+  ['Back ends too jumpy from game 1', 'More angular back ends'],
+  ['Heads too dry / reads too early', 'Heads too oily / skids too long up front'],
+  ['Breaks down too fast (track dries up)', 'Too much oil – pins slide, weak carry'],
 ];
 // Starting points in the new-pattern designer. Scoring loads a standard configuration; Ball motion and
 // Lasting adjust it. One pick per group; the user then fine-tunes the controls and creates the pattern.
@@ -922,7 +952,7 @@ function loadText(text, source) {
     const { file: f, pattern, warnings } = parseKosi(text);
     file = f; orig = pattern; cur = clone(pattern); setCompareDefault();
     showCreate(false);
-    for (const g of GOALS) goalVals[g.key] = 0; syncGoalInputs(); $('presetWhy').textContent = ''; document.querySelectorAll('#presets button').forEach(x => x.classList.remove('primary'));
+    clearPicks();
     // Check: do loads × speed reproduce the distances in the file?
     const check = recompute(clone(pattern));
     const mism = [];
@@ -962,13 +992,37 @@ function buildGoals() {
     list.forEach(pr => addPresetButton(pr, row));
   }
 }
+// Pick every fix that applies. The sliders show the picked fixes added together, plus any change made by hand;
+// turning a fix off takes its amount back off the sliders.
+const picked = new Set();
+const manual = Object.fromEntries(GOALS.map(g => [g.key, 0]));
+const clampGoal = (g, v) => Math.min(g.max, Math.max(g.min, Math.round(v / g.step) * g.step));
+function presetSum(g) { return clampGoal(g, [...picked].reduce((t, n) => t + (PRESETS.find(pr => pr.name === n).set[g.key] || 0), 0)); }
+function applyPicks() {
+  for (const g of GOALS) goalVals[g.key] = clampGoal(g, presetSum(g) + manual[g.key]);
+  document.querySelectorAll('#presets button').forEach(b => { const on = picked.has(b.dataset.name); b.classList.toggle('primary', on); b.setAttribute('aria-pressed', on); });
+  const list = PRESETS.filter(pr => picked.has(pr.name));
+  $('presetWhy').innerHTML = list.length ? list.map(pr => `<span class="presetWhyItem" style="display:block"><b>${pr.name}:</b> ${pr.why || ''}` +
+      ((SURFACE_FIX[SURFACE] || {})[pr.name] ? ` <b>Your lane surface:</b> ${SURFACE_FIX[SURFACE][pr.name]}` : '') + '</span>').join('') +
+    `<span class="note" style="display:block;margin-top:8px;padding:8px 12px;color:var(--ink)">✓ <b>${list.length > 1 ? `These ${list.length} fixes are combined on the sliders below.` : 'This puts you at a good starting point.'}</b> Tap a fix again to turn it off and the sliders move back. You can also move the sliders yourself, then click <b>Adjust pattern</b>. Run it on the lanes, and come back to fine-tune if needed.</span>` : '';
+  syncGoalInputs();
+}
+function clearPicks() { picked.clear(); for (const g of GOALS) manual[g.key] = 0; applyPicks(); }
 function addPresetButton(pr, row) {
   const b = document.createElement('button');
   b.textContent = pr.name;
   b.title = pr.why || '';
-  b.onclick = () => { document.querySelectorAll('#presets button').forEach(x => x.classList.toggle('primary', x === b)); if ($('exactMode').checked) { $('exactMode').checked = false; $('exactBox').hidden = true; } for (const g of GOALS) goalVals[g.key] = pr.set[g.key] || 0; syncGoalInputs(); $('presetWhy').innerHTML = (pr.why ? `<b>${pr.name}:</b> ${pr.why}` : '') +
-    ((SURFACE_FIX[SURFACE] || {})[pr.name] ? ` <b>Your lane surface:</b> ${SURFACE_FIX[SURFACE][pr.name]}` : '') +
-    `<span class="note" style="display:block;margin-top:8px;padding:8px 12px;color:var(--ink)">✓ <b>This puts you at a good starting point.</b> You can adjust the pattern further with the sliders below, then click <b>Adjust pattern</b>. Run it on the lanes, and come back to fine-tune if needed.</span>`; };
+  b.dataset.name = pr.name;
+  b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => {
+    if ($('exactMode').checked) { $('exactMode').checked = false; $('exactBox').hidden = true; }
+    if (picked.has(pr.name)) picked.delete(pr.name);
+    else {
+      picked.add(pr.name);
+      for (const [a, c] of PRESET_OPPOSITES) { if (a === pr.name) picked.delete(c); if (c === pr.name) picked.delete(a); }
+    }
+    applyPicks();
+  };
   row.appendChild(b);
 }
 function buildSliders() {
@@ -979,7 +1033,7 @@ function buildSliders() {
         <div class="ends"><span>← ${g.left}</span><span>${g.right} →</span></div></div>
       <div class="val" id="gv_${g.key}"></div>
     </div>`).join('');
-  GOALS.forEach(g => $('g_' + g.key).addEventListener('input', e => { goalVals[g.key] = +e.target.value; syncGoalInputs(); }));
+  GOALS.forEach(g => $('g_' + g.key).addEventListener('input', e => { goalVals[g.key] = +e.target.value; manual[g.key] = goalVals[g.key] - presetSum(g); syncGoalInputs(); }));
   syncGoalInputs();
 }
 function syncGoalInputs() {
@@ -1522,7 +1576,7 @@ $('hasDB').addEventListener('change', e => {
   for (const q of [orig, cur]) if (q && q.isNew) setNewDropBrush(q);
   if (cur) render();
 });
-$('resetGoals').onclick = () => { document.querySelectorAll('#presets button').forEach(x => x.classList.remove('primary')); $('presetWhy').textContent = ''; for (const g of GOALS) goalVals[g.key] = 0; syncGoalInputs(); };
+$('resetGoals').onclick = clearPicks;
 $('resetPattern').onclick = () => { $('convReport').innerHTML = ''; convBase = null; cur = clone(orig); $('solveMsg').textContent = ''; render(); };
 $('revStart').addEventListener('change', e => {
   const c = clone(cur); shiftLength(c, Math.round(+e.target.value) - c.revStart); recompute(c);
@@ -1632,8 +1686,8 @@ function exactResult() {
 }
 $('exactMode').addEventListener('change', e => {
   $('exactBox').hidden = !e.target.checked;
-  if (e.target.checked) { fillExact(); for (const k of EXACT_KEYS) goalVals[k] = 0; }
-  syncGoalInputs();
+  if (e.target.checked) { fillExact(); for (const k of EXACT_KEYS) goalVals[k] = 0; syncGoalInputs(); }
+  else applyPicks();
 });
 for (const id of ['xDist', 'xVol', 'xRatio']) $(id).addEventListener('input', exactWarn);
 
@@ -1836,7 +1890,7 @@ $('cBuild').onclick = () => {
     const p = createPattern(baseParsed.pattern, designOpts());
     p.name = name;
     file = baseFile; orig = p; cur = clone(p); setCompareDefault();
-    for (const g of GOALS) goalVals[g.key] = 0; syncGoalInputs(); $('presetWhy').textContent = ''; document.querySelectorAll('#presets button').forEach(x => x.classList.remove('primary'));
+    clearPicks();
     const m = metrics(p), errs = validate(p);
     $('patName').textContent = `${name} (new, not saved yet)`;
     $('outName').value = name;
