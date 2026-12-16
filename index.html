@@ -74,18 +74,18 @@
   .goal .val { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
   .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   [hidden] { display: none !important; }
-  h3.step { margin: 18px 0 8px; font-size: 16px; }
+  h3.step { margin: 18px 0 8px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .choiceGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .choiceGrid button { text-align: left; padding: 10px 12px; border-radius: 10px; line-height: 1.3; white-space: normal; }
+  .choiceGrid button b { display: block; font-size: 15px; margin-bottom: 3px; }
+  .choiceGrid button span { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; }
+  .choiceGrid button.primary span { color: #e6eef8; }
+  @media (max-width: 560px) { .choiceGrid { grid-template-columns: 1fr; } }
   .presetRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
   .presetLbl { font-size: 12px; font-weight: 600; color: var(--muted); width: 150px; }
   .presetRow.first .presetLbl { font-size: 14px; font-weight: 700; color: var(--ink); }
   .presetRow.first button { font-weight: 700; }
   .presets button { font-size: 13px; padding: 5px 11px; border-radius: 99px; }
-  #cPresets .presetRow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; margin-bottom: 4px; }
-  #cPresets .presetLbl { grid-column: 1 / -1; width: auto; margin-bottom: -2px; }
-  #cPresets button { width: 100%; white-space: normal; line-height: 1.25; border-radius: 8px; padding: 7px 8px; }
-  #cPresets .presetRow.first button { font-size: 14px; padding: 9px 8px; }
-  @media (max-width: 520px) { #cPresets .presetRow.many { grid-template-columns: repeat(2, 1fr); }
-    #cTypeBtns { display: grid; grid-template-columns: repeat(3, 1fr); } #cTypeBtns button { padding: 8px 4px; } }
   .grid2 > div, #cmpTable, #convReport, #changes { min-width: 0; overflow-x: auto; }
   select, input.name { max-width: 100%; }
   @media (max-width: 620px) { label:has(> #machineSel), label:has(> input.name) { display: block; width: 100%; } #machineSel, input.name { display: block; width: 100%; margin-top: 4px; } }
@@ -198,15 +198,18 @@
 
 <div class="wrap" id="createWrap" hidden><section class="card" id="createCard" style="margin:0">
   <h2>Create a new pattern</h2>
-  <p class="muted" style="margin:0 0 10px">Cleaning and machine settings use Kegel's standard values, so only the oil is new.</p>
-  <h3 class="step">1. Select the type of pattern you are creating</h3>
-  <div class="presetRow first" id="cTypeBtns"></div>
-  <p class="muted" id="cTypeNote" style="margin:6px 0 0"></p>
-  <h3 class="step">2. Scoring</h3>
-  <div class="presets" id="cPresets"></div>
-  <p class="muted" id="cPresetWhy" style="margin:-4px 0 0"></p>
-  <h3 class="step">3. Fine-tune this pattern</h3>
+  <p class="muted" style="margin:0 0 4px">Answer a few questions and the tuner builds the pattern. Cleaning and machine settings use Kegel's standard values, so only the oil is new.</p>
+  <p id="cSetup" style="margin:0 0 6px;font-size:14px"></p>
+  <h3 class="step"><span class="num">1</span> What kind of pattern?</h3>
+  <div class="choiceGrid" id="cTypeBtns"></div>
+  <h3 class="step"><span class="num">2</span> How should it score?</h3>
+  <div class="choiceGrid" id="cScoreBtns"></div>
+  <h3 class="step"><span class="num">3</span> Anything else? <small class="muted" style="font-weight:400">Tick all that apply, or skip</small></h3>
+  <div class="fixGrid" id="cExtras"></div>
+  <p class="muted" id="cPresetWhy" style="margin:-4px 0 0;font-size:13.5px"></p>
+  <h3 class="step"><span class="num">4</span> Fine-tune <small class="muted" style="font-weight:400">optional: the sliders already show your choices</small></h3>
   <div id="cGoals"></div>
+  <div class="row" style="margin-top:6px"><button id="cResetTune">Undo my slider changes</button><span class="muted" id="cTuneNote" style="font-size:13px"></span></div>
   <h3 style="margin:12px 0 4px">How this new pattern will play</h3>
   <ul id="cPlay" style="margin:0;padding-left:20px;line-height:1.5"></ul>
   <h3 style="margin:16px 0 4px">What it will look like</h3>
@@ -221,7 +224,8 @@
       <div class="legend"><span><span class="sw" style="background:#1f5fa8"></span>Center (20)</span><span><span class="sw" style="background:#d07a12"></span>Track (10)</span><span><span class="sw" style="background:#6a9a3a"></span>Outside (5)</span></div></div>
   </div>
   <ul id="cWarn" class="note" hidden style="margin:8px 0;padding:10px 14px 10px 30px;line-height:1.5"></ul>
-  <h3 class="step">4. Create it</h3>
+  <h3 class="step"><span class="num">5</span> Name it and create it</h3>
+  <p class="muted" style="margin:0 0 6px;font-size:13.5px" id="cSummary"></p>
   <label id="cOwnWrap" hidden title="Cleaner distance, cleaner mix, buffer speed and pump size come from your loaded pattern instead of Kegel's standard settings." style="display:block;margin:0 0 8px"><input type="checkbox" id="cOwn"> Use the cleaning settings from my loaded pattern (<span id="cOwnName"></span>)</label>
   <div class="row" style="margin-top:4px">
     <label>Name <input class="name" id="cName"></label>
@@ -334,6 +338,7 @@
       <label>Pattern name <input class="name" id="outName"></label>
       <button class="primary" id="download">Download pattern .txt</button>
     </div>
+    <p id="staleNote" class="err" hidden style="margin:8px 0 0"></p>
     <p id="exportErr" class="err"></p>
     <div class="note">
       <b>Check before running it on lanes.</b> This tool rewrites only the values it understands: steps, boards, loads, speeds, distances, where the reverse oil starts, the drop brush, the distance and the name.
@@ -815,8 +820,13 @@ const DESIGN_PRESETS = [
   { group: 'Lasting', id: 'traffic', name: 'Holds up for heavy traffic', add: { front: 5, vol: 2 }, why: 'More oil in the front and a bit more overall, so it lasts through busy leagues and tournaments.' },
   { group: 'Lasting', id: 'carry', name: 'Less carrydown', add: { back: -25, front: 5, vol: -1 }, why: 'Less oil at the end of the pattern so less gets pushed downlane; a touch more up front instead.' },
   { group: 'Lasting', id: 'consistent', name: 'Easy to read & stays consistent', add: { edge: -30, back: -25 }, why: 'Blended edges and a smooth back end so the lanes change slowly and predictably.' },
+  { group: 'Your bowlers', id: 'lowrev', name: 'Suits straighter / low-rev bowlers', add: { dist: -1, ratio: 1.5 }, why: 'A touch shorter with more hold outside, so the ball reads the lane sooner and misses still come back.' },
+  { group: 'Your bowlers', id: 'highrev', name: 'Suits high-rev / two-handed bowlers', add: { dist: 1, vol: 2, edge: -20 }, why: 'A little longer with a bit more oil and a blended edge, so strong rev rates don\'t burn through it or snap off the dry boards.' },
 ];
-const designPick = { 'Scoring': 'standard', 'Ball motion': null, 'Lasting': null };
+const designPick = { 'Scoring': 'standard' };
+const designExtras = new Set();          // tick-all-that-apply choices (Ball motion, Lasting, Your bowlers)
+const DESIGN_OPPOSITES = [['hook', 'straight'], ['smooth', 'angular'], ['consistent', 'angular'], ['lowrev', 'highrev']];
+const SCORE_SHORT = { high: 'Lots of miss room, scores go up.', standard: 'The usual setup for this type.', challenge: 'Less miss room, accuracy matters more.' };
 let designType = 'house';
 const goalVals = Object.fromEntries(GOALS.map(g => [g.key, 0]));
 
@@ -951,6 +961,7 @@ function loadText(text, source) {
   try {
     const { file: f, pattern, warnings } = parseKosi(text);
     file = f; orig = pattern; cur = clone(pattern); setCompareDefault();
+    builtDesign = null; showStale();
     showCreate(false);
     clearPicks();
     // Check: do loads × speed reproduce the distances in the file?
@@ -1574,6 +1585,7 @@ $('hasDB').addEventListener('change', e => {
   MACHINE_HAS_DB = e.target.checked;
   try { localStorage.setItem('tuner.hasDropBrush', MACHINE_HAS_DB ? 'yes' : 'no'); } catch {}
   for (const q of [orig, cur]) if (q && q.isNew) setNewDropBrush(q);
+  showSetup();
   if (cur) render();
 });
 $('resetGoals').onclick = clearPicks;
@@ -1584,6 +1596,13 @@ $('revStart').addEventListener('change', e => {
   cur = c; render();
 });
 $('download').onclick = () => {
+  // First click with unapplied designer changes: warn instead of quietly saving the pattern as first created.
+  if (designStale() && !staleWarned) {
+    staleWarned = true;
+    $('exportErr').textContent = `This would save the pattern as it was created (${fmtDist(cur.patternLength)} ft), not your designer changes (${cVals.dist} ft). Click “Update the pattern to match the designer” above, or click Download again to save it as it is.`;
+    return;
+  }
+  $('exportErr').textContent = '';
   const errs = validate(cur);
   if (errs.length) { $('exportErr').textContent = errs.join(' '); return; }
   const name = $('outName').value.trim() || orig.name.trim();
@@ -1632,6 +1651,7 @@ $('surfSel').innerHTML = SURFACES.map(x => `<option value="${x.id}">${x.id ? x.n
 $('surfSel').value = SURFACE;
 function showSetup() {
   const M = machine(), S = surface();
+  if (cBase) cSync();
   $('s1ok').textContent = M ? '✓ ' + M.name.replace(/\s*[\/(].*$/, '') : '';
   $('s2ok').textContent = S.id ? '✓ ' + S.short[0].toUpperCase() + S.short.slice(1) : '';
   $('step1').classList.toggle('set', !!M); $('step2').classList.toggle('set', !!S.id);
@@ -1643,14 +1663,10 @@ function showSurfaceInfo() {
   $('surfHint').textContent = surface().hint || 'Pick the surface your lanes have: the same pattern plays differently on wood and on each kind of synthetic.';
 }
 $('surfSel').addEventListener('change', e => {
-  const before = surface().vol;
   SURFACE = e.target.value;
   try { localStorage.setItem('tuner.surface', SURFACE); } catch {}
   showSurfaceInfo();
-  // keep the user's own slider changes: only move the designer's oil by the difference between surfaces
-  const s = C_SLIDERS.find(x => x.key === 'vol');
-  if (Number.isFinite(cVals.vol)) cVals.vol = +Math.min(s.max, Math.max(s.min, cVals.vol + surface().vol - before)).toFixed(1);
-  cSync();
+  applyDesignPresets();   // the surface sets the starting oil; hand changes to the sliders are kept
   if (cur) render();
 });
 showSurfaceInfo();
@@ -1738,7 +1754,33 @@ function cSync() {
   $('cWarn').innerHTML = designWarnings().map(x => `<li>${x}</li>`).join('');
   $('cWarn').hidden = !$('cWarn').innerHTML;
   $('cPlay').innerHTML = describeDesign().map(x => `<li>${x}</li>`).join('');
+  const T = PATTERN_TYPES[designType], sc = DESIGN_PRESETS.find(p => p.id === designPick.Scoring);
+  const ex = DESIGN_PRESETS.filter(p => designExtras.has(p.id)).map(p => p.name.toLowerCase());
+  $('cSummary').textContent = `${T.label}, ${sc.name.toLowerCase()}${sc.id === 'high' ? '' : ' scoring'}${ex.length ? ', ' + ex.join(', ') : ''}: ${cVals.dist} ft, ${cVals.vol} mL, ${cVals.ratio} : 1.`;
+  const hand = Object.values(cManual).some(x => x);
+  $('cResetTune').hidden = !hand;
+  $('cTuneNote').textContent = hand ? 'You moved some sliders yourself; those changes stay when you change your choices above.' : '';
+  const M = machine(), S = surface();
+  $('cSetup').innerHTML = M || S.id ? `Set up for ${M ? `your <b>${M.name.replace(/\s*[\/(].*$/, '')}</b> (${MACHINE_HAS_DB ? 'with' : 'no'} drop brush)` : 'your machine'}${S.id ? ` on <b>${S.short}</b> lanes` : ''}.`
+    : '<span class="muted">Tip: set your lane machine and surface at the top first, so the pattern is set up for your lanes.</span>';
   clearTimeout(previewTimer); previewTimer = setTimeout(drawDesignPreview, 120);
+  showStale();
+}
+// The designer settings the current new pattern was built from. If the designer is changed afterwards, the built
+// pattern no longer matches it until "Create pattern" is clicked again: say so, so a download doesn't save the old one.
+var builtDesign = null, staleWarned = false;   // var: cSync() can run before this line
+const designSig = () => JSON.stringify([designOpts(), $('cOwn').checked]);
+const designStale = () => !!(orig && orig.isNew && builtDesign && designSig() !== builtDesign);
+function showStale() {
+  const stale = designStale();
+  if (!stale) staleWarned = false;
+  $('cBuild').textContent = stale ? 'Update my pattern' : 'Create pattern';
+  if (stale && $('cMsg').textContent !== 'Building…') $('cMsg').textContent = `Not saved into “${orig.name}” yet: click Update my pattern.`;
+  else if (!stale && /^Not saved into/.test($('cMsg').textContent)) $('cMsg').textContent = '';
+  $('staleNote').hidden = !stale;
+  if (stale) $('staleNote').innerHTML = `<b>The designer has changes this pattern doesn't have yet</b> (designer: ${cVals.dist} ft, ${cVals.vol} mL, ${cVals.ratio} : 1; this pattern: ${fmtDist(orig.patternLength)} ft). ` +
+    `<button id="staleUpdate" class="primary">Update the pattern to match the designer</button>`;
+  if (stale) $('staleUpdate').onclick = () => $('cBuild').click();
 }
 // Live preview: build the pattern exactly as "Create pattern" would (about 15 ms) and draw it.
 let previewTimer = null, samplePattern = null;
@@ -1812,59 +1854,65 @@ $('cGoals').innerHTML = C_SLIDERS.map(s => `
   </div>`).join('');
 C_SLIDERS.forEach(s => $('c_' + s.key).addEventListener('input', e => {
   cVals[s.key] = +e.target.value;
+  if (cBase) cManual[s.key] = +(cVals[s.key] - cBase[s.key]).toFixed(1);
   if (s.key === 'dist') $('cName').value = $('cName').value.replace(/\d+$/, String(cVals.dist));
   cSync();
 }));
+// The designer: 1 type, 2 scoring, 3 optional extras (tick all that apply), 4 sliders, 5 create.
+// The sliders show the choices added together plus any change made by hand (cManual), so ticking or
+// unticking an extra moves them back and forth without losing the hand changes. A new type starts fresh.
+const cManual = { dist: 0, vol: 0, ratio: 0, back: 0, edge: 0, front: 0 };
+var cBase = null;   // var: read by showSetup() before this line runs
 function buildDesignButtons() {
+  const choice = (title, sub, on, click) => {
+    const b = document.createElement('button'); b.innerHTML = `<b>${title}</b><span>${sub}</span>`;
+    b.classList.toggle('primary', on); b.setAttribute('aria-pressed', on); b.onclick = click; return b;
+  };
   $('cTypeBtns').innerHTML = '';
-  for (const [k, T] of Object.entries(PATTERN_TYPES)) {
-    const b = document.createElement('button'); b.textContent = T.label;
-    if (k === designType) b.classList.add('primary');
-    b.onclick = () => { designType = k; applyDesignPresets(); };
-    $('cTypeBtns').appendChild(b);
-  }
-  const T = PATTERN_TYPES[designType];
-  $('cTypeNote').textContent = `${T.note} Typical: ${T.distRange[0]}–${T.distRange[1]} ft, ${T.ratioRange[0]}–${T.ratioRange[1]} : 1.`;
-  $('cPresets').innerHTML = '';
-  for (const grp of Object.keys(designPick)) {
-    const first = grp === 'Scoring';
-    const row = document.createElement('div'); row.className = 'presetRow' + (first ? ' first' : '');
-    const n = DESIGN_PRESETS.filter(p => p.group === grp).length;
-    row.style.setProperty('--n', n); if (n > 3) row.classList.add('many');
-    row.innerHTML = `<span class="presetLbl">${first ? 'Scoring' : (grp === 'Ball motion' ? 'Desired ball motion' : grp) + ' (optional)'}</span>`;
+  for (const [k, T] of Object.entries(PATTERN_TYPES))
+    $('cTypeBtns').appendChild(choice(T.label, `${T.note} Typical ${T.distRange[0]}–${T.distRange[1]} ft, ${T.ratioRange[0]}–${T.ratioRange[1]} : 1.`, k === designType,
+      () => { if (designType !== k) { designType = k; for (const x in cManual) cManual[x] = 0; } applyDesignPresets(); }));
+  $('cScoreBtns').innerHTML = '';
+  for (const pr of DESIGN_PRESETS.filter(p => p.group === 'Scoring'))
+    $('cScoreBtns').appendChild(choice(pr.name, SCORE_SHORT[pr.id] || '', designPick.Scoring === pr.id, () => { designPick.Scoring = pr.id; applyDesignPresets(); }));
+  $('cExtras').innerHTML = '';
+  for (const grp of ['Ball motion', 'Lasting', 'Your bowlers']) {
+    const box = document.createElement('div'); box.className = 'fixGroup';
+    box.innerHTML = `<h4>${grp === 'Ball motion' ? 'How the ball should move' : grp === 'Lasting' ? 'How it should last' : grp}</h4>`;
     for (const pr of DESIGN_PRESETS.filter(p => p.group === grp)) {
-      const b = document.createElement('button');
-      b.textContent = pr.name; b.title = pr.why;
-      if (designPick[grp] === pr.id) b.classList.add('primary');
-      b.onclick = () => { designPick[grp] = first || designPick[grp] !== pr.id ? pr.id : null; applyDesignPresets(); };
-      row.appendChild(b);
+      const b = document.createElement('button'); b.textContent = pr.name; b.title = pr.why;
+      const on = designExtras.has(pr.id); b.classList.toggle('primary', on); b.setAttribute('aria-pressed', on);
+      b.onclick = () => {
+        if (designExtras.has(pr.id)) designExtras.delete(pr.id);
+        else { designExtras.add(pr.id); for (const [a, c] of DESIGN_OPPOSITES) { if (a === pr.id) designExtras.delete(c); if (c === pr.id) designExtras.delete(a); } }
+        applyDesignPresets();
+      };
+      box.appendChild(b);
     }
-    $('cPresets').appendChild(row);
+    $('cExtras').appendChild(box);
   }
-  $('cPresetWhy').textContent = Object.values(designPick).filter(Boolean)
-    .map(id => { const pr = DESIGN_PRESETS.find(p => p.id === id); return `${pr.name}: ${pr.why}`; }).join(' ');
+  const picks = [DESIGN_PRESETS.find(p => p.id === designPick.Scoring), ...DESIGN_PRESETS.filter(p => designExtras.has(p.id))];
+  $('cPresetWhy').innerHTML = picks.filter(p => p.id !== 'standard').map(pr => `<span style="display:block;margin:0 0 4px"><b>${pr.name}:</b> ${pr.why}</span>`).join('');
 }
-// Type gives the standard setup; Scoring scales the ratio; Ball motion and Lasting add on top. The sliders then show the result.
+const snapC = (s, x) => +Math.min(s.max, Math.max(s.min, Math.round(x / s.step) * s.step)).toFixed(1);
+// Type gives the standard setup (with the oil for your lane surface); Scoring scales the ratio; extras add on top.
 function applyDesignPresets() {
   const T = PATTERN_TYPES[designType];
   const v = { dist: T.dist, vol: T.vol + surface().vol, ratio: T.ratio, back: 0, edge: 0, front: 0 };
-  for (const grp of Object.keys(designPick)) {
-    const pr = DESIGN_PRESETS.find(p => p.id === designPick[grp]); if (!pr) continue;
-    if (pr.ratioX) v.ratio *= pr.ratioX;
+  const scoringPick = DESIGN_PRESETS.find(p => p.id === designPick.Scoring);
+  if (scoringPick.ratioX) v.ratio *= scoringPick.ratioX;
+  for (const [k, d] of Object.entries(scoringPick.add || {})) v[k] += d;
+  for (const pr of DESIGN_PRESETS.filter(p => designExtras.has(p.id)))
     for (const [k, d] of Object.entries(pr.add || {})) v[k] += d;
-  }
   // More Challenging never moves a pattern out of its type. High Scoring may go past it (the warnings say what to expect).
-  const scoringPick = DESIGN_PRESETS.find(p => p.id === designPick['Scoring']);
-  if (designType === 'house' && scoringPick && scoringPick.free) v.ratio = Math.min(v.ratio, 15);
-  if (scoringPick && scoringPick.ratioX !== 1 && !scoringPick.free) v.ratio = Math.min(T.ratioRange[1], Math.max(T.ratioRange[0], v.ratio));
-  for (const s of C_SLIDERS) {
-    const x = Math.round(v[s.key] / s.step) * s.step;
-    cVals[s.key] = +Math.min(s.max, Math.max(s.min, x)).toFixed(1);
-  }
-  const scoring = DESIGN_PRESETS.find(p => p.id === designPick['Scoring']);
-  $('cName').value = `TEST New ${T.label.split(' ')[0]}${scoring.id === 'standard' ? '' : ' ' + scoring.name} ${cVals.dist}`;
+  if (designType === 'house' && scoringPick.free) v.ratio = Math.min(v.ratio, 15);
+  if (scoringPick.ratioX !== 1 && !scoringPick.free) v.ratio = Math.min(T.ratioRange[1], Math.max(T.ratioRange[0], v.ratio));
+  cBase = {};
+  for (const s of C_SLIDERS) { cBase[s.key] = snapC(s, v[s.key]); cVals[s.key] = snapC(s, cBase[s.key] + cManual[s.key]); }
+  $('cName').value = `TEST New ${T.label.split(' ')[0]}${scoringPick.id === 'standard' ? '' : ' ' + scoringPick.name} ${cVals.dist}`;
   buildDesignButtons(); cSync();
 }
+$('cResetTune').onclick = () => { for (const x in cManual) cManual[x] = 0; applyDesignPresets(); };
 function showCreate(show) {
   $('createWrap').hidden = !show;
   $('openCreate').textContent = show ? 'Close new pattern designer' : 'Create a new pattern';
@@ -1890,6 +1938,7 @@ $('cBuild').onclick = () => {
     const p = createPattern(baseParsed.pattern, designOpts());
     p.name = name;
     file = baseFile; orig = p; cur = clone(p); setCompareDefault();
+    builtDesign = designSig(); staleWarned = false; $('cMsg').textContent = ''; showStale();
     clearPicks();
     const m = metrics(p), errs = validate(p);
     $('patName').textContent = `${name} (new, not saved yet)`;
@@ -1914,7 +1963,7 @@ $('cBuild').onclick = () => {
 applyDesignPresets();
 
 window.addEventListener('resize', () => { if (cur) { drawHeatmaps(); drawCross(); drawLength(); } drawDesignPreview(); });
-$('cOwn').addEventListener('change', drawDesignPreview);
+$('cOwn').addEventListener('change', () => { drawDesignPreview(); showStale(); });
 if ('ResizeObserver' in window) { let lastW = 0; new ResizeObserver(() => { const w = $('cHeat').clientWidth; if (w && w !== lastW) { lastW = w; drawDesignPreview(); } }).observe($('cHeat')); }
 </script>
 </body>
