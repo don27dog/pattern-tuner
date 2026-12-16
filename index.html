@@ -173,7 +173,6 @@
       <div class="startIcon">🔁</div>
       <h2>Convert a pattern for my machine and lanes</h2>
       <p>Got a pattern from the Kegel Pattern Library, a tournament or another center? Open it and the tuner rewrites it to run on your machine and play the same on your lane surface.</p>
-      <label style="font-size:13.5px;margin:0 0 8px">Pattern was made for <select id="srcSurf"></select></label>
       <label class="drop" id="dropConv"><span>Drop a .txt here or</span> <input type="file" id="fileConv" accept=".txt,text/plain"></label>
     </div>
     <div class="startCard">
@@ -1577,8 +1576,6 @@ $('machineSel').addEventListener('change', e => {
 showMachineInfo();
 $('surfSel').innerHTML = SURFACES.map(x => `<option value="${x.id}">${x.id ? x.name : 'Not set (not sure)'}</option>`).join('');
 $('surfSel').value = SURFACE;
-$('srcSurf').innerHTML = SURFACES.map(x => `<option value="${x.id}">${x.id ? x.name : 'Not sure (no surface change)'}</option>`).join('');
-$('srcSurf').value = 'hpl';
 function showSetup() {
   const M = machine(), S = surface();
   $('s1ok').textContent = M ? '✓ ' + M.name.replace(/\s*[\/(].*$/, '') : '';
@@ -1641,7 +1638,8 @@ $('exactMode').addEventListener('change', e => {
 for (const id of ['xDist', 'xVol', 'xRatio']) $(id).addEventListener('input', exactWarn);
 
 // Convert for the user's machine (what it can't run) and lane surface (oil for the surface difference).
-const srcSurface = () => SURFACES.find(x => x.id === $('srcSurf').value) || SURFACES[0];
+// Patterns don't say what surface they were made for, so they are treated as made for standard synthetic (HPL) lanes.
+const srcSurface = () => SURFACES.find(x => x.id === 'hpl');
 function convertClicked() {
   const M = machine(), S = surface(), from = srcSurface();
   $('solveMsg').textContent = 'Converting…';
@@ -1652,9 +1650,8 @@ function convertClicked() {
     if (dVol) {
       const m0 = metrics(cur), want = Math.max(4, m0.volume + dVol);
       cur = optimizeExact({ dist: NaN, vol: want, ratio: NaN }); convBase = clone(cur);
-      notes.push(`Oil ${dVol > 0 ? 'raised' : 'lowered'} from ${m0.volume.toFixed(1)} to ${metrics(cur).volume.toFixed(1)} mL (target ${want.toFixed(1)}) because it was made for ${from.short} lanes and yours are ${S.short}: ${dVol > 0 ? 'your surface grabs more, so it needs more oil to play the same' : 'your surface is slicker, so it needs less oil to play the same'}. Length and miss room were kept as close as possible.`);
-    } else if (S.id && from.id) notes.push(`Made for ${from.short} lanes and yours are ${S.short}: no oil change needed for the surface.`);
-    else notes.push(S.id ? 'Pick what the pattern was made for (in step 3, Convert) to adjust the oil for your lane surface.' : 'Set your lane surface (step 2) to also adjust the oil for your lanes.');
+      notes.push(`Oil ${dVol > 0 ? 'raised' : 'lowered'} from ${m0.volume.toFixed(1)} to ${metrics(cur).volume.toFixed(1)} mL (target ${want.toFixed(1)}) because your lanes are ${S.short} and patterns are normally set up for standard synthetic lanes: ${dVol > 0 ? 'your surface grabs more, so it needs more oil to play the same' : 'your surface is slicker, so it needs less oil to play the same'}. Length and miss room were kept as close as possible.`);
+    } else notes.push(S.id ? `Your lanes are ${S.short}, which plays like the standard synthetic lanes patterns are normally set up for: no oil change needed for the surface.` : 'Set your lane surface (step 2) to also adjust the oil for your lanes.');
     if (!M) notes.unshift('No machine model is set (step 1), so only the drop brush setting was checked.');
     const what = [M ? M.name.replace(/\s*[\/(].*$/, '') : '', S.id ? S.short : ''].filter(Boolean).join(' ');
     $('outName').value = `TEST ${orig.name.trim()}${what ? ' for ' + what : ' converted'}`;
